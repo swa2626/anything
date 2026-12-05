@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>🎁 家族禮物拍賣會</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{--red:#c62828;--green:#2e7d32;--gold:#f9a825;--bg:#fff8f0;--card:#fff;--ink:#3e2723;--mute:#8d6e63;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+body{min-height:100vh}
+#app{max-width:560px;margin:0 auto;padding:16px 14px 60px}
+body.host #app{max-width:1100px}
+h1{font-size:26px;margin:6px 0 12px;text-align:center}
+h2{font-size:20px;margin:4px 0 10px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 10px rgba(62,39,35,.08)}
+.center{text-align:center}
+.mute{color:var(--mute);font-size:14px}
+.btn{display:inline-block;border:0;border-radius:14px;padding:14px 18px;font-size:18px;font-weight:700;cursor:pointer;background:var(--red);color:#fff;width:100%;margin:6px 0;font-family:inherit}
+.btn.green{background:var(--green)}.btn.gold{background:var(--gold);color:#3e2723}.btn.gray{background:#bcaaa4}.btn.ghost{background:#efebe9;color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.small{width:auto;font-size:14px;padding:8px 12px;border-radius:10px}
+input,textarea{width:100%;font-size:18px;padding:12px;border:2px solid #d7ccc8;border-radius:12px;font-family:inherit;background:#fff}
+textarea{min-height:90px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.big{font-size:56px;font-weight:900;line-height:1.1}
+.huge{font-size:96px;font-weight:900;line-height:1}
+.pill{display:inline-block;background:#efebe9;border-radius:99px;padding:4px 10px;margin:3px;font-size:14px}
+.pill.ok{background:#c8e6c9}.pill.bot{background:#e1f5fe}.pill.won{background:#ffe082}.pill.elder{background:#f8bbd0}
+.topbar{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--mute);margin-bottom:4px}
+.gift{background:linear-gradient(135deg,#c62828,#8e0000);color:#fff;border-radius:20px;padding:20px;text-align:center}
+.gift .no{font-size:18px;opacity:.85}.gift .desc{font-size:26px;font-weight:800;margin-top:8px;word-break:break-word}
+body.host .gift .desc{font-size:44px}
+.bidbox{font-size:20px;text-align:center}
+.pulse{animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid #efebe9;text-align:left;font-size:16px}
+body.host td,body.host th{font-size:22px}
+.toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#3e2723;color:#fff;padding:12px 18px;border-radius:12px;z-index:99;font-size:16px;max-width:90vw;text-align:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cols{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.log{max-height:300px;overflow:auto;font-size:16px}
+body.host .log{font-size:22px}
+.choice{display:block;width:100%;padding:16px;margin:8px 0;font-size:20px;border-radius:14px;border:2px solid #d7ccc8;background:#fff;font-family:inherit;font-weight:700;color:var(--ink)}
+.choice:active{background:#ffe0b2}
+.qtext{font-size:22px;font-weight:800;text-align:center;margin:10px 0 14px;line-height:1.4}
+.gamebar{display:flex;justify-content:space-between;font-size:16px;color:var(--mute);margin-bottom:6px}
+.emogrid{display:grid;gap:4px}.emogrid button{font-size:28px;padding:4px 0;border:0;background:#fff;border-radius:8px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.keypad button{font-size:26px;padding:14px 0;border-radius:12px;border:0;background:#efebe9;font-weight:800}
+.lock{opacity:.35;pointer-events:none}
+.banner{background:#ffebee;border:2px solid var(--red);color:var(--red);padding:12px;border-radius:12px;margin:8px 0;font-size:15px}
+.code{font-family:ui-monospace,Menlo,monospace;font-weight:900;letter-spacing:3px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===================== 設定 ===================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyB4KRdlKWgekgUPbu6Mw4v8CU9LKh24GF4",
+  authDomain: "diduwant-ef097.firebaseapp.com",
+  databaseURL: "https://diduwant-ef097-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "diduwant-ef097",
+  storageBucket: "diduwant-ef097.firebasestorage.app",
+  messagingSenderId: "1054404469170",
+  appId: "1:1054404469170:web:2110be8076c3dc7a3dc4ab"
+};
+const ROOT = "auction";
+const DEFAULTS = { start:100, fee:10, minT:40, maxT:120, step:5 };
+
+/* ===================== 小工具 ===================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rint = (r,a,b) => a+Math.floor(r()*(b-a+1));
+const pick = (r,arr) => arr[Math.floor(r()*arr.length)];
+function shuffle(r,arr){arr=arr.slice();for(let i=arr.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+function genCode(n){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<n;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+function toast(msg,ms){const d=document.createElement('div');d.className='toast';d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2200)}
+const params = new URLSearchParams(location.search);
+const ROOM = (params.get('room')||'').toUpperCase();
+const IS_HOST = params.get('host')==='1';
+const LOCAL = params.get('local')==='1';
+const obj = o => o||{};
+const vals = o => Object.values(o||{});
+
+/* ===================== 聲音 ===================== */
+let AC=null;
+function audio(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+document.addEventListener('pointerdown',()=>audio(),{once:false});
+function tone(freq,dur,type,vol,when){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=freq;const t=a.currentTime+(when||0);g.gain.setValueAtTime(vol||.3,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur)}
+function bell(){for(let i=0;i<6;i++){tone(1318,.6,'triangle',.4,i*.18);tone(1760,.5,'sine',.2,i*.18+.05)}}
+function beep(){tone(880,.12,'square',.15)}
+function ding(){tone(1046,.25,'sine',.3);tone(1568,.3,'sine',.2,.1)}
+
+/* ===================== 資料庫（Firebase / 本機測試） ===================== */
+function FirebaseDB(){
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  let offset=0; db.ref('.info/serverTimeOffset').on('value',s=>offset=s.val()||0);
+  const r = p => db.ref(ROOT+'/'+p);
+  return {
+    now:()=>Date.now()+offset,
+    get:async p=>(await r(p).once('value')).val(),
+    set:(p,v)=>r(p).set(v),
+    update:(p,v)=>r(p).update(v),
+    tx:async (p,fn)=>{const res=await r(p).transaction(cur=>{const out=fn(cur);return out===undefined?undefined:out},undefined,false);return {committed:res.committed,value:res.snapshot.val()}},
+    listen:(p,cb)=>{const h=s=>cb(s.val());r(p).on('value',h);return ()=>r(p).off('value',h)}
+  };
+}
+function LocalDB(){
+  const KEY='auction_local_db';
+  const bc = ('BroadcastChannel' in window)? new BroadcastChannel('auction_local'):null;
+  const subs=[];
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+  const parts=p=>p.split('/').filter(Boolean);
+  const getAt=(t,p)=>{let c=t;for(const k of parts(p)){if(c==null)return null;c=c[k]}return c===undefined?null:c};
+  const clean=v=>{if(v===null||v===undefined)return null;if(typeof v!=='object')return v;if(Array.isArray(v)){const a=v.map(clean).filter(x=>x!==null);return a.length?a:null}const o={};let any=false;for(const k in v){const c=clean(v[k]);if(c!==null){o[k]=c;any=true}}return any?o:null};
+  const setAt=(t,p,v)=>{const ks=parts(p);if(!ks.length)return clean(v)||{};let c=t;for(let i=0;i<ks.length-1;i++){if(typeof c[ks[i]]!=='object'||c[ks[i]]==null)c[ks[i]]={};c=c[ks[i]]}const cv=clean(JSON.parse(JSON.stringify(v===undefined?null:v)));if(cv===null)delete c[ks[ks.length-1]];else c[ks[ks.length-1]]=cv;return t};
+  const save=t=>{localStorage.setItem(KEY,JSON.stringify(t));notify();bc&&bc.postMessage(1)};
+  const notify=()=>{const t=load();subs.forEach(s=>{const v=getAt(t,s.p);const j=JSON.stringify(v);if(j!==s.last){s.last=j;s.cb(v==null?null:JSON.parse(j))}})};
+  window.addEventListener('storage',e=>{if(e.key===KEY)notify()});
+  bc&&(bc.onmessage=()=>notify());
+  const full=p=>ROOT+'/'+p;
+  return {
+    now:()=>Date.now(),
+    get:async p=>{const v=getAt(load(),full(p));return v==null?null:JSON.parse(JSON.stringify(v))},
+    set:async (p,v)=>save(setAt(load(),full(p),v)),
+    update:async (p,v)=>{let t=load();for(const k in v)t=setAt(t,full(p)+'/'+k,v[k]);save(t)},
+    tx:async (p,fn)=>{let t=load();const cur=getAt(t,full(p));const out=fn(cur==null?null:JSON.parse(JSON.stringify(cur)));if(out===undefined)return {committed:false,value:cur};t=setAt(t,full(p),out);save(t);return {committed:true,value:getAt(load(),full(p))}},
+    listen:(p,cb)=>{const s={p:full(p),cb,last:undefined};subs.push(s);setTimeout(notify,0);return ()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}}
+  };
+}
+let DB=null;
+try{ DB = LOCAL? LocalDB(): FirebaseDB(); }catch(e){ DB=null; }
+
+/* ===================== 題庫 ===================== */
+// 常識快問快答：[題目, 正解, 錯1, 錯2, 錯3]
+const QUIZ=[
+["台灣最高的山是哪一座？","玉山","雪山","阿里山","合歡山"],
+["一年 12 個月裡，有幾個月有 31 天？","7 個","6 個","5 個","8 個"],
+["一打是幾個？","12 個","10 個","6 個","24 個"],
+["台灣的國際電話國碼是？","+886","+86","+852","+81"],
+["太陽系裡最大的行星是？","木星","土星","地球","海王星"],
+["哪個城市有「府城」的稱號？","台南","台北","嘉義","彰化"],
+["端午節是農曆的哪一天？","五月初五","八月十五","正月十五","七月初七"],
+["1 公斤等於幾公克？","1000 公克","100 公克","10000 公克","500 公克"],
+["世界上面積最大的國家是？","俄羅斯","加拿大","中國","美國"],
+["長頸鹿的脖子有幾節頸椎骨？","7 節","14 節","20 節","3 節"],
+["章魚有幾顆心臟？","3 顆","1 顆","2 顆","8 顆"],
+["蜜蜂有幾隻腳？","6 隻","8 隻","4 隻","10 隻"],
+["蜘蛛有幾隻腳？","8 隻","6 隻","10 隻","12 隻"],
+["一場足球比賽，每隊上場幾個人？","11 人","9 人","10 人","12 人"],
+["籃球比賽每隊上場幾個人？","5 人","6 人","7 人","4 人"],
+["打雷的時候，通常會？","先看到閃電","先聽到雷聲","同時發生","看天氣決定"],
+["台灣高鐵目前最南的一站是？","左營","台南","屏東","高雄車站"],
+["「7-ELEVEN」這個名字的由來是？","以前早上 7 點開到晚上 11 點","創辦人生日 7 月 11 日","第 7 間分店有 11 個人","7 加 11 是幸運數字"],
+["月亮繞地球一圈大約要多久？","約一個月","約一天","約一年","約一週"],
+["一副撲克牌（不算鬼牌）有幾張？","52 張","54 張","48 張","56 張"],
+["「三人行，必有我師焉」是誰說的？","孔子","孟子","老子","莊子"],
+["台灣最長的河流是？","濁水溪","高屏溪","淡水河","曾文溪"],
+["台灣面積最大的縣市是？","花蓮縣","台東縣","南投縣","屏東縣"],
+["一般標準鋼琴有幾個琴鍵？","88 個","76 個","100 個","66 個"],
+["一天有幾分鐘？","1440 分鐘","1200 分鐘","2400 分鐘","3600 分鐘"],
+["下列哪一個「不是」哺乳類？","企鵝","海豚","蝙蝠","鯨魚"],
+["國道 1 號又叫做？","中山高速公路","福爾摩沙高速公路","北宜高速公路","西濱快速道路"],
+["珍珠奶茶的「珍珠」主要是用什麼做的？","樹薯粉","糯米","麵粉","玉米粉"],
+["台灣黑熊胸前的白色斑紋像哪個字母？","V","U","W","Y"],
+["世界最高峰是？","聖母峰","玉山","富士山","阿爾卑斯山"],
+["英文 Wednesday 是星期幾？","星期三","星期二","星期四","星期五"],
+["成年人的身體大約有幾塊骨頭？","206 塊","106 塊","306 塊","150 塊"],
+["台幣 1 元硬幣上的人像是誰？","蔣中正","孫中山","蔣經國","鄭成功"],
+["彩虹一般說有幾種顏色？","7 種","6 種","5 種","8 種"],
+["在平地，水的沸點大約是攝氏幾度？","100 度","90 度","80 度","120 度"],
+["奧運每隔幾年舉辦一次（夏季奧運）？","4 年","2 年","3 年","5 年"],
+["熊貓最主要的食物是？","竹子","蘋果","魚","蜂蜜"],
+["日本的首都是？","東京","大阪","京都","名古屋"],
+["哪一種血型被稱為「萬能捐血者」？","O 型","A 型","B 型","AB 型"],
+["人體最大的器官是？","皮膚","肝臟","肺","大腦"],
+["地球繞太陽一圈大約要多久？","一年","一個月","一天","十年"],
+["台灣的「雙十節」是幾月幾號？","10 月 10 日","1 月 1 日","2 月 28 日","12 月 25 日"],
+["下列哪一種動物是「夜行性」的？","貓頭鷹","雞","麻雀","鴿子"],
+["西瓜裡面大約有多少是水分？","約 90% 以上","約 50%","約 30%","約 10%"]
+];
+// 生活比一比：[題目, 正解, 另一個]
+const LIFE=[
+["哪個比較重？","一顆籃球","一顆排球"],
+["從台南出發，哪裡比較遠？","台中","高雄"],
+["哪個數字比較大？","一天的分鐘數","一週的小時數"],
+["哪座山比較高？","玉山","日本富士山"],
+["哪個裝的比較多？","1 公升","3 罐 330ml 鋁罐"],
+["哪個時間比較長？","1 小時","3000 秒"],
+["哪個比較重？","1 台斤","500 公克"],
+["哪個面積比較大？","1 坪","3 平方公尺"],
+["哪個距離比較長？","1 英里","1 公里"],
+["哪個比較燙？","攝氏 100 度","華氏 200 度"],
+["哪種動物體型比較大？","鯨鯊","大白鯊"],
+["哪種動物比較高？","長頸鹿","非洲象"],
+["哪種動物跑比較快？","獵豹","馬"],
+["哪個離地球比較近？","月亮","太陽"],
+["哪張紙比較大？","A4","B5"],
+["哪裡溫度比較低？","冰箱冷凍庫","冰箱冷藏庫"],
+["哪個比較久？","一個月","雞蛋孵出小雞的時間"],
+["哪個數字比較大？","成年人的恆齒數（含智齒）","一個月最多的天數"],
+["哪個城市人口比較多？","東京","大阪"],
+["哪個比較重？","一顆西瓜","一顆鳳梨"],
+["同樣一杯的量，哪個比較重？","水","冰塊"],
+["哪個跑比較快？","光","聲音"],
+["哪個比較重？","一瓶 600ml 礦泉水","一顆足球"],
+["哪個時間比較長？","半小時","1500 秒"],
+["哪個比較多隻？","3 雙襪子","5 隻手套"],
+["哪個年數比較長？","一世紀","一甲子"],
+["哪個數字比較大？","一甲子","一打"],
+["哪個比較貴？","一杯便利商店大杯美式","一顆茶葉蛋"],
+["哪個比較多？","一年的週數","一副撲克牌的鬼牌數 × 20"],
+["哪個比較長？","一場足球比賽（不含延長）","一節國中的課"],
+["哪個比較多腳？","一隻螃蟹","一隻雞加一隻狗"],
+["哪個比較大？","地球","月亮"],
+["哪個數字比較大？","台北 101 的樓層數","一年的週數"],
+["哪個比較重？","1 公斤的棉花","900 公克的鐵"],
+["哪個比較冷？","華氏 0 度","攝氏 0 度"]
+];
+// 腦筋急轉彎：[題目, 正解, 錯1, 錯2, 錯3]
+const RIDDLE=[
+["什麼東西越洗越髒？","水","衣服","碗","手"],
+["什麼東西越生氣就越大？","脾氣","氣球","肚子","聲音"],
+["哪一種動物最沒有方向感？","麋鹿（迷路）","烏龜","鴿子","企鵝"],
+["小明的爸爸有三個兒子，老大叫大毛、老二叫二毛，老三叫什麼？","小明","三毛","小毛","四毛"],
+["什麼東西明明是你的，別人卻用得比你多？","你的名字","你的手機","你的錢","你的車"],
+["什麼門永遠關不上？","球門","大門","後門","鐵門"],
+["什麼布剪不斷？","瀑布","帆布","牛仔布","抹布"],
+["什麼路最窄？","冤家路窄","山路","小路","巷子"],
+["什麼東西天氣越熱，爬得越高？","溫度計","螞蟻","蝸牛","藤蔓"],
+["青蛙為什麼跳得比樹還高？","因為樹不會跳","因為青蛙很輕","因為腳很長","因為有風"],
+["一隻螞蟻從 101 頂樓掉下來，會怎樣？","餓死（太久了）","摔死","飛走","變成超人"],
+["什麼車寸步難行？","風車","腳踏車","火車","公車"],
+["哪個字大家都會念「錯」？","錯","對","難","念"],
+["什麼東西要打破了才能吃？","蛋","西瓜","餅乾","糖果"],
+["什麼東西有很多牙齒，卻從來不咬人？","梳子","鯊魚","鋸子","老虎"],
+["什麼東西越用越小？","橡皮擦","鉛筆盒","杯子","手機"],
+["什麼瓜不能吃？","傻瓜","苦瓜","冬瓜","木瓜"],
+["什麼蛋不能吃？","笨蛋","皮蛋","鐵蛋","茶葉蛋"],
+["什麼東西只會增加，從來不會減少？","年紀","體重","存款","頭髮"],
+["秋天大雁為什麼要飛到南方？","因為用走的太慢","因為北方沒東西吃","因為要找朋友","因為要旅遊"],
+["什麼東西有腳沒有手、有面沒有口？","桌子","椅子","床","鏡子"],
+["什麼人一年只上班一天？","聖誕老公公","郵差","老師","廚師"],
+["什麼東西越熱越愛跑出來？","汗","冰淇淋","企鵝","雪人"],
+["什麼帽子不能戴？","螺帽","草帽","安全帽","毛帽"],
+["什麼東西越吹越冷？","熱湯（吹涼）","冷氣","電風扇","冰塊"],
+["什麼書在書店買不到？","秘書","漫畫書","字典","食譜"],
+["什麼東西倒立後會增加一半？","數字 6（變 9）","杯子","水桶","鉛筆"],
+["什麼河沒有水？","銀河","淡水河","黃河","曾文溪"],
+["什麼鼠最愛乾淨？","環保署","松鼠","米老鼠","倉鼠"],
+["什麼東西白天看不到、晚上才出來？","星星","太陽","雲","彩虹"]
+];
+const STROOP=[["紅","#e53935"],["藍","#1e88e5"],["綠","#43a047"],["黃","#fdd835"]];
+const ODD=[["😀","😃"],["😄","😁"],["🍎","🍅"],["🐻","🐨"],["😐","😑"],["🙂","🙃"],["🐶","🐱"],["⭐","🌟"],["🍊","🍑"],["🐵","🙈"],["😺","😸"],["🌕","🌝"]];
+const BOT_GIFTS=["冬天會用到的好東西","吃的！很好吃","放在家裡很實用","年輕人會喜歡","小小一個但很貴","可以分享給大家","跟咖啡有關","會發光的東西"];
+
+/* ===================== 小遊戲 ===================== */
+// 每個遊戲：gen(seed)→資料、play(el,data,deadline,done)、bot(r)、fmt(res)
+function choicesHTML(list){return list.map((c,i)=>`<button class="choice" data-i="${i}">${esc(c)}</button>`).join('')}
+function lockFor(el,ms){el.classList.add('lock','shake');setTimeout(()=>el.classList.remove('lock','shake'),ms)}
+
+let PROG={score:0,time:0};
+// 依序作答型（題數固定）
+function sequentialPlay(el,items,deadline,done,opts){
+  let i=0,score=0;const t0=performance.now();
+  function show(){
+    if(i>=items.length||DB.now()>=deadline){return done({score,time:Math.round(performance.now()-t0)})}
+    const it=items[i];PROG={score,time:performance.now()-t0};
+    el.innerHTML=`<div class="gamebar"><span>第 ${i+1} / ${items.length} 題</span><span>答對 ${score}</span></div><div class="qtext">${it.q}</div><div>${choicesHTML(it.c)}</div>`;
+    el.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{
+      const ok=+b.dataset.i===it.a; if(ok){score++;b.style.background='#c8e6c9';ding()}else{b.style.background='#ffcdd2';const right=el.querySelectorAll('.choice')[it.a];right.style.background='#c8e6c9';beep()}
+      el.querySelectorAll('.choice').forEach(x=>x.disabled=true); i++; setTimeout(show,opts&&opts.pause||600);
+    });
+  }
+  show();
+  return ()=>{i=items.length};
+}
+// 限時答越多越好型
+function rushPlay(el,next,deadline,done){
+  let score=0,last=0,stop=false;const t0=performance.now();
+  function show(){
+    if(stop)return;
+    if(DB.now()>=deadline){stop=true;return done({score,time:Math.round(last)})}
+    const it=next();
+    el.innerHTML=`<div class="gamebar"><span>答對 <b>${score}</b> 題</span><span id="tl"></span></div><div class="qtext" style="${it.style||''}">${it.q}</div><div class="${it.grid?'grid2':''}" id="cs">${it.c.map((c,k)=>`<button class="choice" data-i="${k}" style="${(it.cstyle&&it.cstyle[k])||''}">${c}</button>`).join('')}</div>`;
+    el.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{
+      if(+b.dataset.i===it.a){score++;last=performance.now()-t0;PROG={score,time:last};tone(1200,.06,'sine',.15);show()}
+      else{beep();lockFor($('#cs'),1000)}
+    });
+  }
+  const iv=setInterval(()=>{const l=Math.max(0,Math.ceil((deadline-DB.now())/1000));const tl=$('#tl');if(tl)tl.textContent='剩 '+l+' 秒';if(stop){clearInterval(iv);return}if(DB.now()>=deadline){stop=true;clearInterval(iv);done({score,time:Math.round(last)})}},200);
+  show();
+}
+function mcqItems(bank,r,n){return shuffle(r,bank).slice(0,n).map(row=>{const opts=shuffle(r,row.slice(1));return {q:esc(row[0]),c:opts,a:opts.indexOf(row[1])}})}
+const fmtCorrect = res => `答對 ${res.score} 題 · ${(res.time/1000).toFixed(1)} 秒`;
+const botCorrect = (max,tmin,tmax)=> r => ({score:rint(r,Math.floor(max*0.3),max),time:rint(r,tmin*1000,tmax*1000)});
+
+const GAMES={
+ quiz:{name:"常識快問快答",icon:"🧠",rule:"5 題四選一，答對越多、越快越好！",dur:45,
+  gen:s=>({items:mcqItems(QUIZ,mulberry32(s),5)}),
+  play:(el,d,dl,done)=>sequentialPlay(el,d.items,dl,done),bot:botCorrect(5,12,40),fmt:fmtCorrect},
+ math:{name:"心算挑戰",icon:"➕",rule:"30 秒內算越多題越好，答錯會被凍結 1 秒！",dur:30,
+  gen:s=>({s}),
+  play:(el,d,dl,done)=>{const r=mulberry32(d.s);rushPlay(el,()=>{let a,b,q,ans;const t=rint(r,0,2);
+    if(t===0){a=rint(r,12,79);b=rint(r,11,69);q=`${a} + ${b}`;ans=a+b}else if(t===1){a=rint(r,40,99);b=rint(r,11,a-5);q=`${a} − ${b}`;ans=a-b}else{a=rint(r,3,12);b=rint(r,3,12);q=`${a} × ${b}`;ans=a*b}
+    const set=new Set([ans]);while(set.size<4){const w=ans+pick(r,[-10,-2,-1,1,2,10,3,-3]);if(w>=0)set.add(w)}const c=shuffle(r,[...set]);return {q:q+' = ?',c,a:c.indexOf(ans),grid:true}},dl,done)},
+  bot:r=>({score:rint(r,4,16),time:rint(r,20000,30000)}),fmt:res=>`答對 ${res.score} 題`},
+ compare:{name:"比大小",icon:"⚖️",rule:"兩邊哪個比較大？點大的那邊！30 秒答越多越好。",dur:30,
+  gen:s=>({s}),
+  play:(el,d,dl,done)=>{const r=mulberry32(d.s);const ex=()=>{const t=rint(r,0,2);let a,b;if(t===0){a=rint(r,3,12);b=rint(r,3,12);return [`${a}×${b}`,a*b]}if(t===1){a=rint(r,15,80);b=rint(r,10,60);return [`${a}+${b}`,a+b]}a=rint(r,10,120);return [`${a}`,a]};
+    rushPlay(el,()=>{let x,y;do{x=ex();y=ex()}while(x[1]===y[1]);return {q:'哪一邊比較大？',c:[x[0],y[0]],a:x[1]>y[1]?0:1,grid:true,cstyle:['font-size:30px;padding:28px 0','font-size:30px;padding:28px 0']}},dl,done)},
+  bot:r=>({score:rint(r,6,20),time:rint(r,20000,30000)}),fmt:res=>`答對 ${res.score} 題`},
+ stroop:{name:"顏色陷阱",icon:"🎨",rule:"選「字的顏色」，不是字的意思！30 秒答越多越好，答錯凍結 1 秒。",dur:30,
+  gen:s=>({s}),
+  play:(el,d,dl,done)=>{const r=mulberry32(d.s);rushPlay(el,()=>{const w=pick(r,STROOP);let c;do{c=pick(r,STROOP)}while(c===w&&r()<0.8);const opts=shuffle(r,STROOP);
+    return {q:`<div style="background:#263238;border-radius:16px;padding:22px 0;font-size:72px;color:${c[1]}">${w[0]}</div><div class="mute" style="margin-top:6px">這個字是什麼「顏色」？</div>`,c:opts.map(o=>`<span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${o[1]};vertical-align:middle;margin-right:6px"></span>${o[0]}`),a:opts.indexOf(c),grid:true}},dl,done)},
+  bot:r=>({score:rint(r,5,18),time:rint(r,20000,30000)}),fmt:res=>`答對 ${res.score} 題`},
+ reaction:{name:"反應力",icon:"⚡",rule:"畫面變綠色就馬上按！共 3 次，太早按會被罰。總時間最短的贏！",dur:40,
+  gen:s=>{const r=mulberry32(s);return {waits:[rint(r,1500,4000),rint(r,1500,4000),rint(r,1500,4000)]}},
+  play:(el,d,dl,done)=>{let n=0,total=0;const res=[];
+    function trial(){
+      if(n>=3||DB.now()>=dl){while(res.length<3)res.push(1500);total=res.reduce((a,b)=>a+b,0);return done({score:-total,time:total})}
+      el.innerHTML=`<div class="gamebar"><span>第 ${n+1} / 3 次</span><span>${res.map(x=>x+'ms').join('、')}</span></div><div id="pad" style="height:52vh;border-radius:20px;background:#c62828;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;user-select:none">等它變綠⋯</div>`;
+      PROG={score:-(res.reduce((a,b)=>a+b,0)+1500*(3-res.length)),time:res.reduce((a,b)=>a+b,0)+1500*(3-res.length)};const pad=$('#pad');let go=false,t=0;const tm=setTimeout(()=>{go=true;t=performance.now();pad.style.background='#2e7d32';pad.textContent='按！';},d.waits[n]);
+      pad.onpointerdown=()=>{if(!go){clearTimeout(tm);pad.onpointerdown=null;pad.style.background='#455a64';pad.textContent='太早了！罰 1 秒';beep();res.push(1000+d.waits[n]%500);n++;setTimeout(trial,900);return}
+        const ms=Math.round(performance.now()-t);pad.onpointerdown=null;res.push(ms);pad.textContent=ms+' 毫秒';ding();n++;setTimeout(trial,900)};
+    }
+    trial()},
+  bot:r=>{const t=rint(r,750,1600);return {score:-t,time:t}},fmt:res=>`3 次共 ${res.time} 毫秒`},
+ odd:{name:"找不同",icon:"🔍",rule:"一堆一樣的圖案裡藏了一個不一樣的，最快找到的贏！共 5 關，點錯罰 2 秒。",dur:45,
+  gen:s=>{const r=mulberry32(s);const pairs=shuffle(r,ODD).slice(0,5);return {rounds:pairs.map((p,i)=>{const n=[5,5,6,6,7][i];const sw=r()<.5;return {n,a:sw?p[1]:p[0],b:sw?p[0]:p[1],pos:rint(r,0,n*n-1)}})}},
+  play:(el,d,dl,done)=>{let i=0,pen=0;const t0=performance.now();
+    function show(){if(i>=d.rounds.length||DB.now()>=dl){return done({score:i,time:Math.round(performance.now()-t0+pen)})}
+      PROG={score:i,time:performance.now()-t0+pen};const R=d.rounds[i];let h='';for(let k=0;k<R.n*R.n;k++)h+=`<button data-k="${k}">${k===R.pos?R.b:R.a}</button>`;
+      el.innerHTML=`<div class="gamebar"><span>第 ${i+1} / 5 關</span><span>罰 ${pen/1000} 秒</span></div><div class="emogrid" style="grid-template-columns:repeat(${R.n},1fr)">${h}</div>`;
+      el.querySelectorAll('.emogrid button').forEach(b=>b.onclick=()=>{if(+b.dataset.k===R.pos){ding();i++;show()}else{beep();pen+=2000;b.style.background='#ffcdd2';el.querySelector('.gamebar span:last-child').textContent='罰 '+pen/1000+' 秒'}})}
+    show()},
+  bot:r=>({score:rint(r,3,5),time:rint(r,12000,40000)}),fmt:res=>`過了 ${res.score} 關 · ${(res.time/1000).toFixed(1)} 秒`},
+ count:{name:"數一數",icon:"🍎",rule:"畫面只出現 3 秒，記住有幾個指定的圖案！共 4 題。",dur:45,
+  gen:s=>{const r=mulberry32(s);const sets=[["🍎","🍊","🍌","🍇"],["🐶","🐱","🐰","🐻"],["⭐","🌙","☁️","⚡"],["🎁","🎄","🔔","🧦"]];return {rounds:shuffle(r,sets).map(set=>{const target=set[0];const n=rint(r,5,11);const others=rint(r,8,14);const items=shuffle(r,Array(n).fill(target).concat(Array.from({length:others},()=>pick(r,set.slice(1)))));const opts=shuffle(r,[n,n-1,n+1,n+pick(r,[2,-2])]);return {target,n,items,opts}})}},
+  play:(el,d,dl,done)=>{let i=0,score=0;const t0=performance.now();
+    function show(){if(i>=d.rounds.length||DB.now()>=dl)return done({score,time:Math.round(performance.now()-t0)});
+      const R=d.rounds[i];PROG={score,time:performance.now()-t0};el.innerHTML=`<div class="gamebar"><span>第 ${i+1} / 4 題</span><span>答對 ${score}</span></div><div class="qtext">記住有幾個 ${R.target}</div><div style="font-size:34px;line-height:1.5;text-align:center;letter-spacing:4px">${R.items.join('')}</div>`;
+      setTimeout(()=>{el.innerHTML=`<div class="gamebar"><span>第 ${i+1} / 4 題</span><span>答對 ${score}</span></div><div class="qtext">剛剛有幾個 ${R.target}？</div><div class="grid2">${choicesHTML(R.opts.map(x=>x+' 個'))}</div>`;
+        el.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{if(R.opts[+b.dataset.i]===R.n){score++;ding();b.style.background='#c8e6c9'}else{beep();b.style.background='#ffcdd2'}el.querySelectorAll('.choice').forEach(x=>x.disabled=true);i++;setTimeout(show,700)})},3000)}
+    show()},
+  bot:botCorrect(4,18,40),fmt:fmtCorrect},
+ memory:{name:"記憶數字",icon:"🔢",rule:"數字只出現一下下，記起來再輸入！共 4 題，越來越長。",dur:50,
+  gen:s=>{const r=mulberry32(s);return {seqs:[4,5,6,7].map(n=>Array.from({length:n},()=>rint(r,0,9)).join(''))}},
+  play:(el,d,dl,done)=>{let i=0,score=0;const t0=performance.now();
+    function show(){if(i>=d.seqs.length||DB.now()>=dl)return done({score,time:Math.round(performance.now()-t0)});
+      const seq=d.seqs[i];PROG={score,time:performance.now()-t0};el.innerHTML=`<div class="gamebar"><span>第 ${i+1} / 4 題（${seq.length} 位數）</span><span>答對 ${score}</span></div><div class="qtext">記住這串數字</div><div class="center code" style="font-size:52px">${seq}</div>`;
+      setTimeout(()=>{let typed='';const draw=()=>{el.innerHTML=`<div class="gamebar"><span>第 ${i+1} / 4 題</span><span>答對 ${score}</span></div><div class="qtext">剛剛的數字是？</div><div class="center code" style="font-size:40px;min-height:52px">${typed||'&nbsp;'}</div><div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button data-n="del">⌫</button><button data-n="0">0</button><button data-n="ok" style="background:#2e7d32;color:#fff">確定</button></div>`;
+          el.querySelectorAll('.keypad button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;if(n==='del')typed=typed.slice(0,-1);else if(n==='ok'){if(typed===seq){score++;ding()}else beep();i++;return show()}else if(typed.length<10)typed+=n;draw()})};draw()},800+seq.length*350)}
+    show()},
+  bot:botCorrect(4,25,48),fmt:fmtCorrect},
+ timer:{name:"心中計時",icon:"⏱️",rule:"按下開始後，在心裡數 10 秒再按停止。畫面看不到時間，最接近 10 秒的人贏！",dur:40,
+  gen:s=>({}),
+  play:(el,d,dl,done)=>{el.innerHTML=`<div class="qtext">準備好就按開始，<br>心裡數到 10 秒再按停止！</div><button class="btn green" id="tgo" style="padding:40px;font-size:30px">開始</button>`;
+    let t=0,fin=false;const fail=setInterval(()=>{if(DB.now()>=dl&&!fin){fin=true;clearInterval(fail);done({score:-99999,time:99999})}},300);
+    $('#tgo').onclick=()=>{t=performance.now();el.innerHTML=`<div class="qtext">⏳ 心裡數⋯⋯</div><button class="btn" id="tst" style="padding:60px;font-size:34px">停止</button>`;
+      $('#tst').onclick=()=>{if(fin)return;fin=true;clearInterval(fail);const ms=Math.round(performance.now()-t);const diff=Math.abs(ms-10000);el.innerHTML=`<div class="qtext">你按了 <span style="font-size:48px">${(ms/1000).toFixed(2)}</span> 秒</div><div class="center mute">差了 ${(diff/1000).toFixed(2)} 秒</div>`;done({score:-diff,time:ms})}}},
+  bot:r=>{const ms=rint(r,6500,13500);return {score:-Math.abs(ms-10000),time:ms}},fmt:res=>res.time>=99999?'沒有按':`按了 ${(res.time/1000).toFixed(2)} 秒（差 ${(Math.abs(res.time-10000)/1000).toFixed(2)} 秒）`},
+ life:{name:"生活比一比",icon:"🛒",rule:"二選一，選出正確的那一個！共 8 題，答對多又快的贏。",dur:50,
+  gen:s=>{const r=mulberry32(s);return {items:shuffle(r,LIFE).slice(0,8).map(row=>{const sw=r()<.5;return {q:esc(row[0]),c:sw?[row[2],row[1]]:[row[1],row[2]],a:sw?1:0}})}},
+  play:(el,d,dl,done)=>sequentialPlay(el,d.items,dl,done,{pause:500}),bot:botCorrect(8,15,45),fmt:fmtCorrect},
+ riddle:{name:"腦筋急轉彎",icon:"🤪",rule:"5 題腦筋急轉彎四選一，答對多又快的贏！",dur:50,
+  gen:s=>({items:mcqItems(RIDDLE,mulberry32(s),5)}),
+  play:(el,d,dl,done)=>sequentialPlay(el,d.items,dl,done,{pause:900}),bot:botCorrect(5,15,45),fmt:fmtCorrect}
+};
+const GAME_IDS=Object.keys(GAMES);
+if(params.get('fast')==='1'){GAME_IDS.forEach(g=>GAMES[g].dur=Math.min(GAMES[g].dur,12));DEFAULTS.minT=3;DEFAULTS.maxT=6;window.__fast=6}
+
+/* ===================== 規則計算 ===================== */
+function splitPool(pool,ranked){ // ranked: [pid...] 由好到差
+  const out={};if(pool<=0||!ranked.length)return out;
+  let places=pool>=30?3:pool>=15?2:1;places=Math.min(places,ranked.length);
+  const pct={3:[.5,.3,.2],2:[.6,.4],1:[1]}[places];let rest=pool;
+  for(let i=places-1;i>=1;i--){const a=Math.floor(pool*pct[i]/5)*5;out[ranked[i]]=a;rest-=a}
+  out[ranked[0]]=rest;return out;
+}
+function rankResults(parts,res){
+  return parts.slice().sort((a,b)=>{const A=res[a],B=res[b];if(!A&&!B)return 0;if(!A)return 1;if(!B)return -1;if(B.score!==A.score)return B.score-A.score;return A.time-B.time});
+}
+const members = S => obj(S&&S.members);
+const playersLeft = S => Object.keys(members(S)).filter(p=>members(S)[p].plays&&!members(S)[p].won);
+const unsoldGifts = S => Object.keys(obj(S&&S.gifts)).filter(g=>!S.gifts[g].sold);
+const nameOf = (S,p) => (members(S)[p]||{}).name||'？';
+
+/* ===================== 狀態 & 畫面 ===================== */
+let S=null, curKey=null, myPid=null;
+const app=$('#app');
+function render(){
+  if(!S){return}
+  const v = IS_HOST? hostView(): playerView();
+  if(v.key!==curKey){curKey=v.key;app.innerHTML=v.shell();v.bind&&v.bind()}
+  v.patch&&v.patch();
+}
+
+/* ---------- 首頁 ---------- */
+function landing(){
+  document.body.className='';
+  app.innerHTML=`<h1>🎁 家族禮物拍賣會</h1>
+  <div class="card"><h2>📱 我要加入</h2><input id="rc" placeholder="輸入房間代碼" style="text-transform:uppercase"><button class="btn green" id="join">加入</button></div>
+  <div class="card"><h2>📺 我是主持人</h2><p class="mute">在電腦或電視上開，會產生房間代碼和 QR Code。</p><button class="btn" id="mk">建立新房間</button></div>
+  ${LOCAL?'<p class="center mute">（本機測試模式）</p>':''}`;
+  $('#join').onclick=()=>{const c=$('#rc').value.trim().toUpperCase();if(c)location.search='?room='+c+(LOCAL?'&local=1':'')};
+  $('#mk').onclick=async()=>{const c=genCode(4);try{await DB.set('rooms/'+c,{meta:{phase:'lobby',round:0,created:DB.now(),settings:DEFAULTS,used:{}}});location.search='?room='+c+'&host=1'+(LOCAL?'&local=1':'')}catch(e){showDbError(e)}};
+}
+function showDbError(e){
+  app.insertAdjacentHTML('afterbegin',`<div class="banner"><b>⚠️ 連不上資料庫</b><br>${esc(e&&e.message||e)}<br>請到 Firebase 主控台 → Realtime Database（即時資料庫）→ Rules（規則），確認有開放 <b>auction</b> 的讀寫權限。</div>`);
+}
+
+/* ---------- 共用片段 ---------- */
+function giftCard(S,g,label){const G=S.gifts[g];return `<div class="gift"><div class="no">${label||('第 '+(G.no||'?')+' 號禮物')}</div><div class="desc">「${esc(G.desc)}」</div></div>`}
+function myInfo(){return members(S)[myPid]}
+
+/* ===================== 玩家畫面 ===================== */
+function playerView(){
+  document.body.className='player';
+  const me=myInfo(); const M=S.meta||{}; const ph=M.phase;
+  if(!me){return {key:'join',shell:()=>`<h1>🎁 家族禮物拍賣會</h1><div class="card"><h2>輸入你的名字</h2><input id="nm" maxlength="10" placeholder="例如：小史"><button class="btn green" id="go">加入</button>
+    <hr style="border:0;border-top:1px solid #eee;margin:16px 0"><p class="mute">換手機或重新整理？輸入你的代碼：</p><div class="row"><input id="cd" placeholder="代碼" style="text-transform:uppercase"><button class="btn small ghost" id="cdgo">找回</button></div></div><p class="center mute">房間 <span class="code">${ROOM}</span></p>`,
+    bind:()=>{
+      $('#go').onclick=async()=>{const n=$('#nm').value.trim();if(!n)return toast('請輸入名字');if(ph!=='lobby')return toast('拍賣已經開始，請找主持人');const pid=genCode(4);
+        await DB.set(`rooms/${ROOM}/members/${pid}`,{name:n,plays:true,balance:(M.settings||DEFAULTS).start,joined:DB.now()});localStorage.setItem('auction_pid_'+ROOM,pid);myPid=pid;render()};
+      $('#cdgo').onclick=()=>{const c=$('#cd').value.trim().toUpperCase();if(members(S)[c]){localStorage.setItem('auction_pid_'+ROOM,c);myPid=c;render()}else toast('找不到這個代碼')};
+    }}}
+  const top=()=>`<div class="topbar"><span>👤 ${esc(me.name)} · 代碼 <span class="code">${myPid}</span></span><span>💰 <b style="font-size:20px;color:var(--ink)">${me.balance}</b> 元</span></div>`;
+  const myGift=obj(S.gifts)[myPid];
+  if(ph==='lobby'){
+    return {key:'lobby'+(myGift?'1':'0'),shell:()=>top()+(myGift?`<div class="card center"><div class="big">✅</div><h2>禮物描述已送出</h2><p>「${esc(myGift.desc)}」</p><p class="mute">等主持人開始⋯ 你的代碼 <b class="code">${myPid}</b> 記下來，換手機可以找回。</p><button class="btn ghost" id="ed">修改描述</button></div>`
+      :`<div class="card"><h2>✍️ 描述你帶來的禮物</h2><p class="mute">寫一句提示，但不要直接說出是什麼！例如「冬天很需要」「吃的喝的」「放在家裡很實用」。大家看不到是誰寫的。</p><textarea id="gd" maxlength="40" placeholder="寫一句提示⋯"></textarea><button class="btn green" id="send">匿名送出</button></div>`),
+      bind:()=>{if($('#send'))$('#send').onclick=async()=>{const d=$('#gd').value.trim();if(!d)return toast('請寫一句提示');await DB.set(`rooms/${ROOM}/gifts/${myPid}`,{owner:myPid,desc:d,sold:false});toast('已送出！')};
+        if($('#ed'))$('#ed').onclick=async()=>{await DB.set(`rooms/${ROOM}/gifts/${myPid}`,null)}}};
+  }
+  if(ph==='final') return playerFinal(top);
+  const A=S.auction||{}; const L=S.lastResult||{}; const G=S.game||{};
+  if(ph==='ready'||ph==='open'||ph==='closed'){
+    const g=A.gid; const isMine=g===myPid; const won=me.won;
+    return {key:'auc'+ph+g+(won?'w':''),shell:()=>top()+(g?giftCard(S,g):'')+`<div id="ab"></div>`,patch:()=>{
+      const ab=$('#ab'); if(!ab)return; const hi=A.high; const st=(S.meta.settings||DEFAULTS).step;
+      if(ph==='ready'){ab.innerHTML=`<div class="card center"><h2>🎤 主持人介紹中⋯</h2><p class="mute">等一下按下開始後，隨時可能響鈴結束！</p>${isMine?'<p><b>🤫 這是你的禮物，不能出價，請保持安靜～</b></p>':''}${won?'<p>你已經得標了，休息一下 😎</p>':''}</div>`;return}
+      if(ph==='open'){
+        const cur=hi?hi.amount:0; const mineHigh=hi&&hi.pid===myPid; const can=!won&&!isMine&&me.plays;
+        const btn=(add)=>{const amt=cur+add;return `<button class="btn ${add===st?'green':add===st*2?'gold':''}" data-amt="${amt}" ${(!can||amt>me.balance)?'disabled':''}>出 ${amt} 元（+${add}）</button>`};
+        ab.innerHTML=`<div class="card bidbox"><div class="mute">目前最高價</div><div class="huge" style="color:var(--red)">${cur}</div><div>${hi?('👑 '+esc(nameOf(S,hi.pid))+(mineHigh?'（是你！）':'')):'還沒有人出價'}</div><div class="mute pulse" style="margin-top:8px">⏳ 隨時可能響鈴⋯</div></div>
+        ${can?`<div>${btn(st)}${btn(st*2)}${btn(st*4)}</div><p class="center mute">沒得標但有喊價，要扣 ${(S.meta.settings||DEFAULTS).fee} 元手續費喔</p>`:`<div class="card center">${isMine?'🤫 這是你的禮物，不能出價':won?'你已經得標了 😎':'你這輪不能出價'}</div>`}`;
+        ab.querySelectorAll('[data-amt]').forEach(b=>b.onclick=()=>placeBid(+b.dataset.amt,b));
+        return;
+      }
+      // closed
+      const fee=obj(L.fees)[myPid];
+      ab.innerHTML=`<div class="card center">${L.noBid?'<h2>😶 沒人出價，流標！</h2><p class="mute">這份禮物等一下再拍。</p>':
+        (L.winner===myPid?`<div class="big">🎉</div><h2>恭喜你得標！</h2><p>花了 ${L.price} 元，剩下的 ${L.pool} 元放進小遊戲獎池給大家搶。</p><p class="mute">禮物先放著，最後一起拆！</p>`:
+        `<h2>🔔 成交！</h2><p><b>${esc(nameOf(S,L.winner))}</b> 用 <b>${L.price}</b> 元得標</p>${fee!=null?`<p style="color:var(--red)">你有喊價，扣手續費 ${fee} 元</p>`:''}<p>獎池 <b>${L.pool}</b> 元，等一下玩小遊戲搶！</p>`)}</div>`;
+    }};
+  }
+  if(ph==='intro'||ph==='playing'||ph==='gameResult'){
+    const gm=GAMES[G.type]||{}; const inGame=obj(G.parts)[myPid];
+    if(ph==='playing'&&inGame&&!obj(G.res)[myPid]) return {key:'play'+G.seed,shell:()=>top()+`<div class="card" id="gp"></div>`,bind:()=>runGame()};
+    return {key:'g'+ph+G.seed+(obj(G.res)[myPid]?'r':''),shell:()=>top()+`<div id="gx"></div>`,patch:()=>{
+      const gx=$('#gx');if(!gx)return;
+      if(ph==='intro'){gx.innerHTML=`<div class="card center"><div class="big">${gm.icon}</div><h2>小遊戲：${gm.name}</h2><p>${gm.rule}</p><p>💰 獎池 <b>${G.pool}</b> 元</p>${inGame?'<p class="mute">準備好，主持人按開始就會出現！</p>':'<p class="mute">你這輪不用玩，幫大家加油 📣</p>'}</div>`;return}
+      if(ph==='playing'){const r=obj(G.res)[myPid];gx.innerHTML=`<div class="card center">${r?`<h2>✅ 已完成</h2><p>${gm.fmt(r)}</p><p class="mute">等其他人⋯</p>`:'<h2>📣 大家正在玩</h2><p class="mute">你這輪不用玩</p>'}</div>`;return}
+      const aw=obj(G.awards);const rank=G.ranking||[];
+      gx.innerHTML=`<div class="card"><h2 class="center">${gm.icon} ${gm.name} 結果</h2><table>${rank.map((p,i)=>`<tr style="${p===myPid?'background:#fff3e0':''}"><td>${i+1}</td><td>${esc(nameOf(S,p))}</td><td class="mute">${obj(G.res)[p]?gm.fmt(G.res[p]):'未完成'}</td><td>${aw[p]?'<b style="color:var(--green)">+'+aw[p]+'</b>':''}</td></tr>`).join('')}</table></div>`;
+    }};
+  }
+  return {key:'wait'+ph,shell:()=>top()+`<div class="card center"><h2>請稍候⋯</h2></div>`};
+}
+function playerFinal(top){
+  const F=S.final||{};const g=F.assign&&F.assign[myPid];
+  return {key:'final'+(g||'')+(F.reveal?'r':''),shell:()=>top()+`<div class="card center"><div class="big">🎁</div><h2>你的禮物是</h2></div>${g?giftCard(S,g):''}${F.reveal&&g?`<div class="card center">這份禮物是 <b>${esc(nameOf(S,S.gifts[g].owner))}</b> 送的！</div>`:'<p class="center mute">大家一起拆！猜猜是誰送的？</p>'}`};
+}
+async function placeBid(amount,btn){
+  const me=myInfo();if(!me||amount>me.balance)return toast('錢不夠喔');
+  btn&&(btn.disabled=true);
+  const key=DB.now()+'_'+genCode(3);
+  const r=await DB.tx(`rooms/${ROOM}/auction`,cur=>{
+    if(!cur||cur.status!=='open')return;
+    if(cur.gid===myPid)return;
+    if(cur.high&&amount<=cur.high.amount)return;
+    cur.high={pid:myPid,amount,t:DB.now()};cur.bidders=cur.bidders||{};cur.bidders[myPid]=true;cur.log=cur.log||{};cur.log[key]={pid:myPid,amount};return cur;
+  });
+  if(r.committed){tone(1000,.08,'sine',.2)}
+  else{const A=r.value||{};toast(A.status!=='open'?'⏰ 時間到了！':'😵 慢了一步！別人已經出更高了');}
+}
+let gameRunning=null;
+function runGame(){
+  const G=S.game;if(gameRunning===G.seed)return;gameRunning=G.seed;
+  const gm=GAMES[G.type];const data=gm.gen(G.seed);const el=$('#gp');
+  const tick=()=>{const left=G.startAt-DB.now();if(left>0){el.innerHTML=`<div class="center"><div class="mute">${gm.icon} ${gm.name}</div><div class="huge">${Math.ceil(left/1000)}</div><p>${gm.rule}</p></div>`;setTimeout(tick,200);return}
+    PROG={score:G.type==='timer'?-99999:(G.type==='reaction'?-4500:0),time:G.type==='timer'?99999:(G.type==='reaction'?4500:(G.endAt-G.startAt))};
+    let fin=false;const finish=async res=>{if(fin)return;fin=true;res={score:res.score,time:Math.max(0,Math.round(res.time))};await DB.set(`rooms/${ROOM}/game/res/${myPid}`,res)};
+    setTimeout(()=>finish({score:PROG.score,time:PROG.time}),Math.max(0,G.endAt-DB.now())+400);
+    gm.play(el,data,G.endAt,finish)};
+  tick();
+}
+
+/* ===================== 主持人畫面 ===================== */
+function hostView(){
+  document.body.className='host';
+  const M=S.meta||{};const ph=M.phase;const mem=members(S);const st=M.settings||DEFAULTS;
+  const head=`<div class="topbar"><span>房間 <b class="code" style="font-size:20px;color:var(--ink)">${ROOM}</b>${LOCAL?'（本機測試）':''}</span><span>第 ${M.round||0} 輪 · 還沒得標 ${playersLeft(S).length} 人 · 剩 ${unsoldGifts(S).length} 份禮物 <button class="btn small ghost" id="menu">⚙️</button></span></div>`;
+  const bindMenu=()=>{const m=$('#menu');if(m)m.onclick=()=>{if(ph==='lobby'||ph==='final')return toast('目前不需要');if(confirm('緊急功能：直接結束拍賣，把剩下的禮物隨機分配？'))finalAssign()}};
+  if(ph==='lobby'){
+    const playerUrl=location.origin+location.pathname+'?room='+ROOM+(LOCAL?'&local=1':'');
+    return {key:'lobby',shell:()=>head+`<h1>🎁 家族禮物拍賣會</h1><div class="cols"><div class="card center"><h2>📱 手機掃描加入</h2><img id="qr" alt="QR" style="width:260px;height:260px;background:#eee;border-radius:12px" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(playerUrl)}"><p>或打開網址輸入房間代碼 <b class="code" style="font-size:28px">${ROOM}</b></p><p class="mute" style="word-break:break-all">${esc(playerUrl)}</p></div>
+      <div class="card"><h2>👨‍👩‍👧‍👦 成員 <span id="cnt"></span></h2><div id="ml"></div>
+      <hr style="border:0;border-top:1px solid #eee"><h2>👵 新增不玩遊戲的成員</h2><p class="mute">不用手機的長輩，由你幫他填禮物描述，他會拿最後一份禮物。</p><input id="en" placeholder="名字" maxlength="10" style="margin-bottom:6px"><input id="ed" placeholder="他的禮物提示" maxlength="40"><button class="btn small ghost" id="eadd" style="margin-top:6px">＋ 新增</button>
+      <hr style="border:0;border-top:1px solid #eee"><h2>🤖 測試用</h2><button class="btn small ghost" id="bots">加入 12 個機器人玩家</button> <button class="btn small ghost" id="nobots">移除機器人</button>
+      <p class="mute">每人 ${st.start} 元 · 每次加 ${st.step} 元 · 手續費 ${st.fee} 元 · 隱藏時間 ${st.minT}～${st.maxT} 秒</p></div></div>
+      <div id="warn"></div><button class="btn green" id="start" style="font-size:24px;padding:18px">🎬 開始拍賣會</button>`,
+      bind:()=>{bindMenu();
+        $('#eadd').onclick=async()=>{const n=$('#en').value.trim(),d=$('#ed').value.trim();if(!n||!d)return toast('名字和禮物提示都要填');const pid='E'+genCode(3);await DB.set(`rooms/${ROOM}/members/${pid}`,{name:n,plays:false,balance:0,joined:DB.now()});await DB.set(`rooms/${ROOM}/gifts/${pid}`,{owner:pid,desc:d,sold:false});$('#en').value='';$('#ed').value=''};
+        $('#bots').onclick=addBots;$('#nobots').onclick=removeBots;$('#start').onclick=startAuction;},
+      patch:()=>{const ids=Object.keys(mem).sort((a,b)=>mem[a].joined-mem[b].joined);$('#cnt').textContent=`（${ids.length} 人，禮物 ${Object.keys(obj(S.gifts)).length} 份）`;
+        $('#ml').innerHTML=ids.map(p=>`<span class="pill ${mem[p].bot?'bot':!mem[p].plays?'elder':obj(S.gifts)[p]?'ok':''}">${mem[p].bot?'🤖':!mem[p].plays?'👵':''}${esc(mem[p].name)} ${obj(S.gifts)[p]?'✅':'✍️'}</span>`).join('')||'<p class="mute">等大家掃描加入⋯</p>';
+        const players=ids.filter(p=>mem[p].plays);const missing=ids.filter(p=>!obj(S.gifts)[p]);
+        $('#warn').innerHTML=players.length<2?'<p class="center mute">至少要 2 個玩家</p>':missing.length?`<p class="center mute">還沒填禮物：${missing.map(p=>esc(mem[p].name)).join('、')}</p>`:'';
+        $('#start').disabled=players.length<2||missing.length>0;}};
+  }
+  const A=S.auction||{};const L=S.lastResult||{};const G=S.game||{};
+  if(ph==='ready'||ph==='open'||ph==='closed'){
+    return {key:'auc'+ph+A.gid,shell:()=>head+`<div class="cols"><div>${giftCard(S,A.gid)}<div id="ctl"></div></div><div class="card"><h2>📜 出價紀錄</h2><div class="log" id="log"></div></div></div>`,
+      bind:()=>{bindMenu()},
+      patch:()=>{
+        const ctl=$('#ctl');const hi=A.high;
+        const log=Object.keys(obj(A.log)).sort().reverse().map(k=>A.log[k]);
+        $('#log').innerHTML=log.map((l,i)=>`<div style="${i===0?'font-weight:900;color:var(--red)':''}">${esc(nameOf(S,l.pid))} 出價 ${l.amount} 元</div>`).join('')||'<p class="mute">還沒有人出價</p>';
+        if(ph==='ready'){ctl.innerHTML=`<div class="card center"><p>請介紹這份禮物，大家準備好就按開始！</p><p class="mute">截止時間隨機 ${st.minT}～${st.maxT} 秒，誰都不知道 🤫</p><button class="btn green" id="open" style="font-size:26px;padding:20px">🔔 開始競標</button></div>`;$('#open').onclick=openAuction;return}
+        if(ph==='open'){ctl.innerHTML=`<div class="card center"><div class="mute">目前最高價</div><div class="huge" style="color:var(--red);font-size:140px">${hi?hi.amount:0}</div><div style="font-size:30px">${hi?'👑 '+esc(nameOf(S,hi.pid)):'還沒有人出價'}</div><div class="pulse" style="font-size:24px;margin-top:10px">⏳ 隨時可能響鈴⋯</div></div>`;return}
+        const fees=obj(L.fees);
+        ctl.innerHTML=`<div class="card center">${L.noBid?'<h2 style="font-size:36px">😶 流標！</h2><p>沒人出價，這份禮物放回去等等再拍。</p>':`<div class="big">🔔 成交！</div><p style="font-size:30px"><b>${esc(nameOf(S,L.winner))}</b> 用 <b style="color:var(--red)">${L.price}</b> 元得標</p>
+          ${Object.keys(fees).length?`<p>手續費：${Object.keys(fees).map(p=>esc(nameOf(S,p))+' −'+fees[p]).join('、')}</p>`:''}<p style="font-size:26px">💰 小遊戲獎池：<b>${L.pool}</b> 元</p>`}
+          <button class="btn green" id="next" style="font-size:24px">下一步 ➜</button></div>`;
+        $('#next').onclick=afterClose;
+      }};
+  }
+  if(ph==='intro'||ph==='playing'||ph==='gameResult'){
+    const gm=GAMES[G.type]||{};const parts=Object.keys(obj(G.parts));
+    return {key:'g'+ph+G.seed,shell:()=>head+`<div id="gx"></div>`,bind:bindMenu,patch:()=>{
+      const gx=$('#gx');
+      if(ph==='intro'){gx.innerHTML=`<div class="card center"><div class="huge">${gm.icon}</div><h1 style="font-size:44px">${gm.name}</h1><p style="font-size:24px">${gm.rule}</p><p style="font-size:28px">💰 獎池 <b>${G.pool}</b> 元</p><p>參加：${parts.map(p=>esc(nameOf(S,p))).join('、')}</p><p class="mute">獎池 30 元以上取前三名（50%／30%／20%），15～25 元取前兩名，10 元以下第一名獨得</p><button class="btn green" id="gs" style="font-size:26px;padding:20px">▶️ 開始遊戲</button></div>`;$('#gs').onclick=startGame;return}
+      if(ph==='playing'){const done=parts.filter(p=>obj(G.res)[p]);const left=Math.max(0,Math.ceil((G.startAt-DB.now())/1000));
+        if(!$('#gstat')){gx.innerHTML=`<div class="card center"><div class="huge">${gm.icon}</div><h1 style="font-size:44px">${gm.name}</h1><div id="gstat"></div><button class="btn small ghost" id="gend">提早結束</button></div>`;$('#gend').onclick=()=>{if(confirm('還沒完成的人算最後一名，確定結束？'))finishGame(true)}}
+        $('#gstat').innerHTML=`${left>0?`<div class="huge">${left}</div>`:'<h2 class="pulse">🎮 大家正在玩⋯</h2>'}<p style="font-size:26px">完成 ${done.length} / ${parts.length}</p><p>${parts.map(p=>`<span class="pill ${obj(G.res)[p]?'ok':''}">${esc(nameOf(S,p))}</span>`).join('')}</p>`;return}
+      const aw=obj(G.awards);const rank=G.ranking||[];
+      gx.innerHTML=`<div class="cols"><div class="card"><h2 style="font-size:30px">${gm.icon} ${gm.name} 排名</h2><table>${rank.map((p,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${esc(nameOf(S,p))}</td><td class="mute">${obj(G.res)[p]?gm.fmt(G.res[p]):'未完成'}</td><td>${aw[p]?'<b style="color:var(--green)">+'+aw[p]+' 元</b>':''}</td></tr>`).join('')}</table></div>
+        <div class="card"><h2>💰 大家的錢</h2><table>${playersLeft(S).sort((a,b)=>mem[b].balance-mem[a].balance).map(p=>`<tr><td>${esc(mem[p].name)}</td><td><b>${mem[p].balance}</b></td></tr>`).join('')}</table><button class="btn green" id="nx" style="font-size:24px">下一份禮物 ➜</button></div></div>`;
+      $('#nx').onclick=nextGift;
+    }};
+  }
+  if(ph==='final'){
+    const F=S.final||{};const asg=obj(F.assign);
+    return {key:'final'+(F.reveal?'r':''),shell:()=>head+`<h1 style="font-size:44px">🎉 拆禮物時間！</h1><div class="card"><table><tr><th>誰</th><th>拿到的禮物</th><th>花了</th>${F.reveal?'<th>是誰送的</th>':''}</tr>${Object.keys(asg).sort((a,b)=>(S.gifts[asg[a]].no||99)-(S.gifts[asg[b]].no||99)).map(p=>{const g=asg[p];return `<tr><td>${esc(nameOf(S,p))}</td><td>#${S.gifts[g].no||'?'}「${esc(S.gifts[g].desc)}」</td><td>${S.gifts[g].price!=null?S.gifts[g].price+' 元':'—'}</td>${F.reveal?`<td><b>${esc(nameOf(S,S.gifts[g].owner))}</b></td>`:''}</tr>`}).join('')}</table></div>
+      ${F.reveal?'<p class="center" style="font-size:24px">謝謝大家！聖誕快樂 🎄</p>':'<p class="center">大家一起拆，先猜猜是誰送的！</p><button class="btn gold" id="rv" style="font-size:24px">🕵️ 揭曉送禮人</button>'}`,
+      bind:()=>{bindMenu();if($('#rv'))$('#rv').onclick=()=>DB.set(`rooms/${ROOM}/final/reveal`,true)}};
+  }
+  return {key:'x',shell:()=>head+'<p>讀取中⋯</p>'};
+}
+
+/* ---------- 主持人動作 ---------- */
+const R=p=>`rooms/${ROOM}/`+p;
+async function addBots(){const n=12;const up={};for(let i=1;i<=n;i++){const pid='B'+genCode(3);up['members/'+pid]={name:'機器人'+i,plays:true,bot:true,balance:(S.meta.settings||DEFAULTS).start,joined:DB.now()+i};up['gifts/'+pid]={owner:pid,desc:BOT_GIFTS[i%BOT_GIFTS.length]+' '+i,sold:false}}await DB.update(R(''),up)}
+async function removeBots(){const up={};Object.keys(members(S)).filter(p=>members(S)[p].bot).forEach(p=>{up['members/'+p]=null;up['gifts/'+p]=null});await DB.update(R(''),up)}
+async function startAuction(){if(!confirm('確定開始？開始後就不能再加入新成員了。'))return;await DB.update(R('meta'),{phase:'starting'});await nextGift()}
+async function nextGift(){
+  const left=playersLeft(S);const gifts=unsoldGifts(S);
+  if(left.length<=1||!gifts.length)return finalAssign();
+  // 抽一份：至少要有一個還沒得標的玩家可以出價（不是送禮人自己）
+  const ok=gifts.filter(g=>left.some(p=>p!==g));
+  const g=ok[Math.floor(Math.random()*ok.length)];
+  const no=(S.gifts[g].no)||(Object.values(obj(S.gifts)).filter(x=>x.no).length+1);
+  await DB.update(R(''),{['gifts/'+g+'/no']:no,'auction':{gid:g,status:'ready'},'lastResult':null,'game':null,'meta/phase':'ready','meta/round':(S.meta.round||0)+1});
+}
+async function openAuction(){
+  const st=S.meta.settings||DEFAULTS;const ms=(st.minT+Math.random()*(st.maxT-st.minT))*1000;
+  await DB.update(R(''),{'auction/status':'open','auction/endAt':Math.round(DB.now()+ms),'meta/phase':'open'});
+}
+let closing=false;
+async function closeAuction(){
+  if(closing)return;closing=true;
+  try{
+    const r=await DB.tx(R('auction'),cur=>{if(!cur||cur.status!=='open')return;cur.status='closed';return cur});
+    if(!r.committed)return;
+    bell();
+    const A=r.value;const st=S.meta.settings||DEFAULTS;const up={};const mem=members(S);
+    if(!A.high){up['lastResult']={gid:A.gid,noBid:true};up['meta/phase']='closed';await DB.update(R(''),up);return}
+    const w=A.high.pid,price=A.high.amount;const pool=Math.max(0,mem[w].balance-price);
+    up['members/'+w+'/balance']=0;up['members/'+w+'/won']=A.gid;
+    up['gifts/'+A.gid+'/sold']=true;up['gifts/'+A.gid+'/winner']=w;up['gifts/'+A.gid+'/price']=price;
+    const fees={};Object.keys(obj(A.bidders)).forEach(p=>{if(p===w)return;const f=Math.min(st.fee,mem[p].balance);fees[p]=f;up['members/'+p+'/balance']=mem[p].balance-f});
+    up['lastResult']={gid:A.gid,winner:w,price,pool,fees};up['meta/phase']='closed';
+    await DB.update(R(''),up);
+  }finally{closing=false}
+}
+async function afterClose(){
+  const L=S.lastResult||{};const left=playersLeft(S);
+  if(L.noBid||!L.pool)return nextGift();
+  if(left.length>=2){
+    const used=obj(S.meta.used);let pool=GAME_IDS.filter(g=>!used[g]);if(!pool.length)pool=GAME_IDS.slice();
+    const type=pool[Math.floor(Math.random()*pool.length)];const parts={};left.forEach(p=>parts[p]=true);
+    await DB.update(R(''),{'game':{type,seed:Math.floor(Math.random()*1e9),pool:L.pool,parts,status:'intro'},'meta/phase':'intro',['meta/used/'+type]:true});
+  }else{
+    if(left.length===1){await DB.update(R(''),{['members/'+left[0]+'/balance']:members(S)[left[0]].balance+L.pool})}
+    return finalAssign();
+  }
+}
+async function startGame(){const gm=GAMES[S.game.type];const startAt=DB.now()+5000;await DB.update(R(''),{'game/status':'playing','game/startAt':startAt,'game/endAt':startAt+gm.dur*1000,'meta/phase':'playing'})}
+let finishing=false;
+async function finishGame(force){
+  if(finishing)return;finishing=true;
+  try{
+    const r=await DB.tx(R('game'),cur=>{if(!cur||cur.status!=='playing')return;cur.status='done';return cur});
+    if(!r.committed)return;
+    const G=r.value;const parts=Object.keys(obj(G.parts));const ranked=rankResults(parts,obj(G.res));
+    const done=ranked.filter(p=>obj(G.res)[p]);const awards=splitPool(G.pool,done.length?done:ranked);
+    const up={'game/ranking':ranked,'game/awards':awards,'meta/phase':'gameResult'};
+    Object.keys(awards).forEach(p=>up['members/'+p+'/balance']=members(S)[p].balance+awards[p]);
+    await DB.update(R(''),up);ding();
+  }finally{finishing=false}
+}
+async function finalAssign(){
+  const mem=members(S);const gifts=unsoldGifts(S);
+  const people=Object.keys(mem).filter(p=>!mem[p].won);
+  let assign=null;
+  for(let t=0;t<500&&!assign;t++){const sh=gifts.slice().sort(()=>Math.random()-.5);const a={};let ok=sh.length>=people.length;people.forEach((p,i)=>{a[p]=sh[i];if(sh[i]===p||!sh[i])ok=false});if(ok)assign=a}
+  const up={};
+  if(!assign){ // 只剩 1 人且剩下的是自己的禮物 → 跟最近得標的人交換
+    assign={};const p=people[0],g=gifts[0];
+    const last=Object.keys(mem).filter(x=>mem[x].won&&mem[x].won!==p&&x!==g).sort((a,b)=>(S.gifts[mem[b].won].no||0)-(S.gifts[mem[a].won].no||0))[0];
+    if(last){assign[p]=mem[last].won;up['members/'+last+'/won']=g;up['gifts/'+g+'/winner']=last;up['gifts/'+g+'/sold']=true;}
+    else assign[p]=g;
+  }
+  let no=Object.values(obj(S.gifts)).filter(x=>x.no).length;
+  Object.keys(assign).forEach(p=>{const g=assign[p];up['members/'+p+'/won']=g;up['gifts/'+g+'/sold']=true;up['gifts/'+g+'/winner']=p;if(!S.gifts[g].no)up['gifts/'+g+'/no']=++no});
+  const full={};Object.keys(mem).forEach(p=>{full[p]=assign[p]||(up['members/'+p+'/won']!==undefined?up['members/'+p+'/won']:mem[p].won)});
+  up['final']={assign:full};up['meta/phase']='final';up['auction/status']='closed';
+  await DB.update(R(''),up);
+}
+
+/* ---------- 主持人計時器 & 機器人 ---------- */
+const botCap={};
+function hostTick(){
+  if(!S||!S.meta)return;const ph=S.meta.phase;const now=DB.now();
+  if(ph==='open'&&S.auction&&S.auction.status==='open'){
+    if(now>=S.auction.endAt){closeAuction();return}
+    // 機器人出價
+    const A=S.auction;const st=S.meta.settings||DEFAULTS;const mem=members(S);
+    Object.keys(mem).filter(p=>mem[p].bot&&mem[p].plays&&!mem[p].won&&p!==A.gid).forEach(p=>{
+      if(Math.random()>0.025)return;const key=A.gid+p;if(botCap[key]==null)botCap[key]=Math.floor(mem[p].balance*(0.2+Math.random()*0.7)/5)*5;
+      const cur=A.high?A.high.amount:0;if(A.high&&A.high.pid===p)return;const amt=cur+st.step*(Math.random()<.7?1:2);
+      if(amt<=botCap[key]&&amt<=mem[p].balance)botBid(p,amt);
+    });
+  }
+  if(ph==='playing'&&S.game&&S.game.status==='playing'){
+    const G=S.game;const parts=Object.keys(obj(G.parts));
+    parts.filter(p=>members(S)[p]&&members(S)[p].bot&&!obj(G.res)[p]&&!botPlayed[G.seed+p]).forEach(p=>{botPlayed[G.seed+p]=1;const gm=GAMES[G.type];const r=mulberry32(Math.floor(Math.random()*1e9));const res=gm.bot(r);const delay=rint(r,3000,Math.min(gm.dur*1000-1500,20000))/(window.__fast||1);setTimeout(()=>DB.set(R('game/res/'+p),res),Math.max(0,G.startAt-now)+delay)});
+    const doneAll=parts.every(p=>obj(G.res)[p]);
+    if(doneAll||now>G.endAt+4000)finishGame();
+  }
+  if(ph==='playing')render();
+}
+const botPlayed={};
+async function botBid(pid,amount){const key=DB.now()+'_'+genCode(3);await DB.tx(R('auction'),cur=>{if(!cur||cur.status!=='open')return;if(cur.high&&amount<=cur.high.amount)return;cur.high={pid,amount,t:DB.now()};cur.bidders=cur.bidders||{};cur.bidders[pid]=true;cur.log=cur.log||{};cur.log[key]={pid,amount};return cur})}
+
+/* ===================== 啟動 ===================== */
+if(!DB){app.innerHTML='<div class="banner">無法載入資料庫，請確認網路連線後重新整理。</div>'}
+else if(!ROOM){landing()}
+else{
+  myPid=localStorage.getItem('auction_pid_'+ROOM);
+  app.innerHTML='<p class="center mute">連線中⋯</p>';
+  let firstLoad=true;
+  DB.listen('rooms/'+ROOM,v=>{
+    if(!v){app.innerHTML=`<div class="card center"><h2>找不到房間 ${esc(ROOM)}</h2><a href="?${LOCAL?'local=1':''}">回首頁</a></div>`;return}
+    S=v;if(myPid&&!members(S)[myPid])myPid=null;
+    try{render()}catch(e){console.error(e)}
+    firstLoad=false;
+  });
+  if(IS_HOST){setInterval(()=>{try{hostTick()}catch(e){console.error(e)}},250)}
+  window.__state=()=>S;
+}
+</script>
+</body>
+</html>
