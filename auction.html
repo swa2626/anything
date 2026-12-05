@@ -140,53 +140,85 @@ let DB=null;
 try{ DB = LOCAL? LocalDB(): FirebaseDB(); }catch(e){ DB=null; }
 
 /* ===================== 題庫 ===================== */
-// 常識快問快答：[題目, 正解, 錯1, 錯2, 錯3]
+// 常識快問快答：[分類, 題目, 正解, 錯1, 錯2, 錯3]  分類 L=生活 K=學生 A=大人
 const QUIZ=[
-["台灣最高的山是哪一座？","玉山","雪山","阿里山","合歡山"],
-["一年 12 個月裡，有幾個月有 31 天？","7 個","6 個","5 個","8 個"],
-["一打是幾個？","12 個","10 個","6 個","24 個"],
-["台灣的國際電話國碼是？","+886","+86","+852","+81"],
-["太陽系裡最大的行星是？","木星","土星","地球","海王星"],
-["哪個城市有「府城」的稱號？","台南","台北","嘉義","彰化"],
-["端午節是農曆的哪一天？","五月初五","八月十五","正月十五","七月初七"],
-["1 公斤等於幾公克？","1000 公克","100 公克","10000 公克","500 公克"],
-["世界上面積最大的國家是？","俄羅斯","加拿大","中國","美國"],
-["長頸鹿的脖子有幾節頸椎骨？","7 節","14 節","20 節","3 節"],
-["章魚有幾顆心臟？","3 顆","1 顆","2 顆","8 顆"],
-["蜜蜂有幾隻腳？","6 隻","8 隻","4 隻","10 隻"],
-["蜘蛛有幾隻腳？","8 隻","6 隻","10 隻","12 隻"],
-["一場足球比賽，每隊上場幾個人？","11 人","9 人","10 人","12 人"],
-["籃球比賽每隊上場幾個人？","5 人","6 人","7 人","4 人"],
-["打雷的時候，通常會？","先看到閃電","先聽到雷聲","同時發生","看天氣決定"],
-["台灣高鐵目前最南的一站是？","左營","台南","屏東","高雄車站"],
-["「7-ELEVEN」這個名字的由來是？","以前早上 7 點開到晚上 11 點","創辦人生日 7 月 11 日","第 7 間分店有 11 個人","7 加 11 是幸運數字"],
-["月亮繞地球一圈大約要多久？","約一個月","約一天","約一年","約一週"],
-["一副撲克牌（不算鬼牌）有幾張？","52 張","54 張","48 張","56 張"],
-["「三人行，必有我師焉」是誰說的？","孔子","孟子","老子","莊子"],
-["台灣最長的河流是？","濁水溪","高屏溪","淡水河","曾文溪"],
-["台灣面積最大的縣市是？","花蓮縣","台東縣","南投縣","屏東縣"],
-["一般標準鋼琴有幾個琴鍵？","88 個","76 個","100 個","66 個"],
-["一天有幾分鐘？","1440 分鐘","1200 分鐘","2400 分鐘","3600 分鐘"],
-["下列哪一個「不是」哺乳類？","企鵝","海豚","蝙蝠","鯨魚"],
-["國道 1 號又叫做？","中山高速公路","福爾摩沙高速公路","北宜高速公路","西濱快速道路"],
-["珍珠奶茶的「珍珠」主要是用什麼做的？","樹薯粉","糯米","麵粉","玉米粉"],
-["台灣黑熊胸前的白色斑紋像哪個字母？","V","U","W","Y"],
-["世界最高峰是？","聖母峰","玉山","富士山","阿爾卑斯山"],
-["英文 Wednesday 是星期幾？","星期三","星期二","星期四","星期五"],
-["成年人的身體大約有幾塊骨頭？","206 塊","106 塊","306 塊","150 塊"],
-["台幣 1 元硬幣上的人像是誰？","蔣中正","孫中山","蔣經國","鄭成功"],
-["彩虹一般說有幾種顏色？","7 種","6 種","5 種","8 種"],
-["在平地，水的沸點大約是攝氏幾度？","100 度","90 度","80 度","120 度"],
-["奧運每隔幾年舉辦一次（夏季奧運）？","4 年","2 年","3 年","5 年"],
-["熊貓最主要的食物是？","竹子","蘋果","魚","蜂蜜"],
-["日本的首都是？","東京","大阪","京都","名古屋"],
-["哪一種血型被稱為「萬能捐血者」？","O 型","A 型","B 型","AB 型"],
-["人體最大的器官是？","皮膚","肝臟","肺","大腦"],
-["地球繞太陽一圈大約要多久？","一年","一個月","一天","十年"],
-["台灣的「雙十節」是幾月幾號？","10 月 10 日","1 月 1 日","2 月 28 日","12 月 25 日"],
-["下列哪一種動物是「夜行性」的？","貓頭鷹","雞","麻雀","鴿子"],
-["西瓜裡面大約有多少是水分？","約 90% 以上","約 50%","約 30%","約 10%"]
+["L","台灣分店最多的便利商店是？","7-ELEVEN","全家","萊爾富","OK 超商"],
+["L","台灣的國際電話國碼是？","+886","+86","+852","+81"],
+["L","一打是幾個？","12 個","10 個","6 個","24 個"],
+["L","中秋節習慣吃什麼？","月餅","粽子","湯圓","年糕"],
+["L","冬至習慣吃什麼？","湯圓","月餅","粽子","潤餅"],
+["L","元宵節是農曆的哪一天？","正月十五","八月十五","五月初五","七月初七"],
+["L","台灣最高的山是？","玉山","雪山","阿里山","合歡山"],
+["L","哪個城市有「府城」的稱號？","台南","台北","嘉義","彰化"],
+["L","珍珠奶茶的「珍珠」主要用什麼做的？","樹薯粉","糯米","麵粉","玉米粉"],
+["L","台灣高鐵目前最南的一站是？","左營","台南","屏東","高雄車站"],
+["L","一年大約有幾個星期？","52 週","48 週","56 週","60 週"],
+["L","西瓜裡面大約有多少是水分？","約 90% 以上","約 50%","約 30%","約 70%"],
+["L","政府建議冷氣溫度設在幾度最節能？","26～28 度","18～20 度","22～24 度","30～32 度"],
+["L","一副撲克牌（不算鬼牌）有幾張？","52 張","54 張","48 張","56 張"],
+["L","籃球比賽每隊上場幾個人？","5 人","6 人","7 人","4 人"],
+["L","足球比賽每隊上場幾個人？","11 人","9 人","10 人","12 人"],
+["L","打雷的時候，通常會？","先看到閃電","先聽到雷聲","同時發生","看天氣決定"],
+["L","夏季奧運每隔幾年舉辦一次？","4 年","2 年","3 年","5 年"],
+["L","國慶日（雙十節）是幾月幾號？","10 月 10 日","1 月 1 日","2 月 28 日","12 月 25 日"],
+["L","下列哪一個「不是」哺乳類？","企鵝","海豚","蝙蝠","鯨魚"],
+["L","下列哪一種動物是晚上才出來活動的？","貓頭鷹","雞","麻雀","鴿子"],
+["L","台灣黑熊胸前的白色斑紋像哪個字母？","V","U","W","Y"],
+["L","熊貓最主要的食物是？","竹子","蘋果","魚","蜂蜜"],
+["L","清明節台南人常吃什麼？","潤餅","月餅","湯圓","年糕"],
+["L","「7-ELEVEN」這個名字的由來是？","以前早上 7 點開到晚上 11 點","創辦人生日 7 月 11 日","第 7 間店有 11 個員工","7 加 11 是幸運數字"],
+["K","水的化學式是？","H₂O","CO₂","O₂","NaCl"],
+["K","植物利用陽光製造養分，叫做什麼作用？","光合作用","呼吸作用","蒸散作用","消化作用"],
+["K","三角形三個內角加起來是幾度？","180 度","360 度","90 度","270 度"],
+["K","圓周率 π 大約是多少？","3.14","2.71","1.41","1.73"],
+["K","鐵的元素符號是？","Fe","Ir","Te","F"],
+["K","食鹽的主要成分是？","氯化鈉","碳酸鈣","氫氧化鈉","硫酸銅"],
+["K","人體負責把血液送到全身的器官是？","心臟","肝臟","腎臟","肺臟"],
+["K","細胞裡面放 DNA（遺傳物質）的主要地方是？","細胞核","細胞膜","細胞壁","液胞"],
+["K","地球上最大的海洋是？","太平洋","大西洋","印度洋","北冰洋"],
+["K","荷蘭人在台南蓋的「熱蘭遮城」，現在叫什麼？","安平古堡","赤崁樓","億載金城","紅毛城"],
+["K","鄭成功是從哪一國人手中取得台灣？","荷蘭","西班牙","日本","英國"],
+["K","英文 library 是什麼意思？","圖書館","實驗室","餐廳","操場"],
+["K","英文 hospital 是什麼意思？","醫院","飯店","學校","郵局"],
+["K","2 的 5 次方是多少？","32","10","25","16"],
+["K","√81（81 開根號）是多少？","9","7","8","18"],
+["K","聲音在哪裡「傳不出去」？","真空","水裡","空氣","鐵塊"],
+["K","傳說牛頓看到什麼掉下來，想到萬有引力？","蘋果","香蕉","橘子","樹葉"],
+["K","太陽系中離太陽最近的行星是？","水星","金星","地球","火星"],
+["K","太陽系裡最大的行星是？","木星","土星","地球","海王星"],
+["K","「床前明月光」是哪位詩人寫的？","李白","杜甫","王維","白居易"],
+["K","《論語》記錄的是誰的言行？","孔子","孟子","老子","莊子"],
+["K","下列哪一種是「再生能源」？","太陽能","煤炭","石油","天然氣"],
+["K","pH 值等於 7 代表什麼？","中性","酸性","鹼性","有毒"],
+["K","台灣位在哪兩個板塊的交界？","歐亞板塊和菲律賓海板塊","太平洋板塊和印度板塊","北美板塊和歐亞板塊","非洲板塊和南極板塊"],
+["K","二氧化碳的化學式是？","CO₂","CO","O₂","C₂O"],
+["K","長 8 公分、寬 5 公分的長方形，面積是多少？","40 平方公分","26 平方公分","13 平方公分","45 平方公分"],
+["K","人體最大的器官是？","皮膚","肝臟","肺","大腦"],
+["A","統一發票每幾個月開獎一次？","2 個月","1 個月","3 個月","半年"],
+["A","統一發票「特別獎」的獎金是多少？","1000 萬元","200 萬元","500 萬元","100 萬元"],
+["A","台灣報綜合所得稅主要在幾月？","5 月","1 月","9 月","12 月"],
+["A","身分證字號第一個英文字母代表什麼？","戶籍登記的地區","性別","出生年","血型"],
+["A","身分證字號的第二碼是「1」，代表？","男生","女生","住台北","1 月出生"],
+["A","中元普渡是在農曆幾月？","七月","八月","一月","五月"],
+["A","公司「尾牙」通常在農曆幾月？","十二月","一月","六月","十月"],
+["A","擲筊時一正一反，叫做什麼？","聖筊","笑筊","陰筊","怒筊"],
+["A","常說的「三節」是指哪三個節日？","春節、端午、中秋","春節、清明、中秋","元宵、端午、中秋","端午、中秋、冬至"],
+["A","在台灣考汽車駕照，最少要幾歲？","18 歲","16 歲","20 歲","17 歲"],
+["A","國道 ETC 是怎麼收費的？","照開了幾公里","照過幾次收費站","照開了多久","照車子多重"],
+["A","台電「夏月電價」是哪幾個月？","6～9 月","1～3 月","10～12 月","3～5 月"],
+["A","婚禮習俗的「歸寧」是指？","新娘婚後回娘家","訂婚","迎娶","婚前單身派對"],
+["A","喜事包紅包，台灣習俗通常避開哪個數字？","4","6","8","2"],
+["A","台灣習俗「坐月子」大約多久？","約一個月","約一週","約三個月","約一年"],
+["A","「白包」是在什麼場合包的？","喪事","婚禮","滿月","生日"],
+["A","哪一首是鄧麗君的名曲？","月亮代表我的心","愛拼才會贏","吻別","童話"],
+["A","台灣第一條捷運在哪個城市？","台北","高雄","台中","桃園"],
+["A","高雄捷運的兩條主線是什麼顏色？","紅線和橘線","藍線和綠線","紅線和藍線","黃線和綠線"],
+["A","新台幣面額最大的紙鈔是？","2000 元","1000 元","5000 元","500 元"],
+["A","新台幣 1000 元鈔票背面是什麼動物？","帝雉","台灣黑熊","梅花鹿","櫻花鉤吻鮭"],
+["A","汽機車「一定要保」的保險是？","強制汽車責任保險","竊盜險","車體損失險","第三人責任險"],
+["A","「健保」的全名是？","全民健康保險","國民健康保險","全民醫療保險","國民醫療保險"]
 ];
+const QCAT={L:"🏠 生活題",K:"🎒 學生題",A:"👔 大人題"};
 // 生活比一比：[題目, 正解, 另一個]
 const LIFE=[
 ["哪個比較重？","一顆籃球","一顆排球"],
@@ -215,15 +247,25 @@ const LIFE=[
 ["哪個時間比較長？","半小時","1500 秒"],
 ["哪個比較多隻？","3 雙襪子","5 隻手套"],
 ["哪個年數比較長？","一世紀","一甲子"],
-["哪個數字比較大？","一甲子","一打"],
 ["哪個比較貴？","一杯便利商店大杯美式","一顆茶葉蛋"],
 ["哪個比較多？","一年的週數","一副撲克牌的鬼牌數 × 20"],
 ["哪個比較長？","一場足球比賽（不含延長）","一節國中的課"],
 ["哪個比較多腳？","一隻螃蟹","一隻雞加一隻狗"],
 ["哪個比較大？","地球","月亮"],
-["哪個數字比較大？","台北 101 的樓層數","一年的週數"],
 ["哪個比較重？","1 公斤的棉花","900 公克的鐵"],
-["哪個比較冷？","華氏 0 度","攝氏 0 度"]
+["哪個比較冷？","華氏 0 度","攝氏 0 度"],
+["哪個比較重？","一隻成年大象","一台小客車"],
+["哪個數字比較大？","一個月（30 天）的小時數","一年的天數"],
+["哪個比較高？","台北 101","東京鐵塔"],
+["哪個比較多腳？","蜈蚣","蜘蛛"],
+["哪個海洋比較大？","太平洋","大西洋"],
+["哪個數字比較大？","3 的 4 次方","4 的 3 次方"],
+["一天裡面，誰睡得比較久？","無尾熊","人"],
+["哪個比較多？","手指加腳趾的數量","一打半"],
+["哪個比較大？","3/5","1/2"],
+["哪個比較大？","0.3","1/4"],
+["哪個數字比較大？","一小時的秒數","一天的分鐘數"],
+["哪個比較貴（一般來說）？","一份牛排","一碗陽春麵"]
 ];
 // 腦筋急轉彎：[題目, 正解, 錯1, 錯2, 錯3]
 const RIDDLE=[
@@ -251,12 +293,18 @@ const RIDDLE=[
 ["什麼人一年只上班一天？","聖誕老公公","郵差","老師","廚師"],
 ["什麼東西越熱越愛跑出來？","汗","冰淇淋","企鵝","雪人"],
 ["什麼帽子不能戴？","螺帽","草帽","安全帽","毛帽"],
-["什麼東西越吹越冷？","熱湯（吹涼）","冷氣","電風扇","冰塊"],
 ["什麼書在書店買不到？","秘書","漫畫書","字典","食譜"],
-["什麼東西倒立後會增加一半？","數字 6（變 9）","杯子","水桶","鉛筆"],
+["什麼東西倒過來會增加一半？","數字 6（變 9）","杯子","水桶","鉛筆"],
 ["什麼河沒有水？","銀河","淡水河","黃河","曾文溪"],
 ["什麼鼠最愛乾淨？","環保署","松鼠","米老鼠","倉鼠"],
-["什麼東西白天看不到、晚上才出來？","星星","太陽","雲","彩虹"]
+["什麼東西白天看不到、晚上才出來？","星星","太陽","雲","彩虹"],
+["什麼動物天天熬夜？","熊貓（黑眼圈）","貓頭鷹","蝙蝠","老鼠"],
+["一年中哪個月有 28 天？","每個月都有","二月","只有閏年的二月","沒有"],
+["什麼東西有眼睛卻看不見？","針","鏡子","相機","貓"],
+["企鵝為什麼只有肚子是白的？","因為手太短，洗不到背","怕曬黑","天生的","穿了圍裙"],
+["什麼魚不能吃？","木魚","鯊魚","鮭魚","吳郭魚"],
+["什麼花永遠不會謝？","塑膠花","玫瑰花","櫻花","向日葵"],
+["一頭牛向北走 10 步，再向南走 10 步，牠的尾巴朝哪裡？","朝下","朝北","朝南","朝東"]
 ];
 const STROOP=[["紅","#e53935"],["藍","#1e88e5"],["綠","#43a047"],["黃","#fdd835"]];
 const ODD=[["😀","😃"],["😄","😁"],["🍎","🍅"],["🐻","🐨"],["😐","😑"],["🙂","🙃"],["🐶","🐱"],["⭐","🌟"],["🍊","🍑"],["🐵","🙈"],["😺","😸"],["🌕","🌝"]];
@@ -299,14 +347,16 @@ function rushPlay(el,next,deadline,done){
   const iv=setInterval(()=>{const l=Math.max(0,Math.ceil((deadline-DB.now())/1000));const tl=$('#tl');if(tl)tl.textContent='剩 '+l+' 秒';if(stop){clearInterval(iv);return}if(DB.now()>=deadline){stop=true;clearInterval(iv);done({score,time:Math.round(last)})}},200);
   show();
 }
+function qItem(row,r,tag){const opts=shuffle(r,row.slice(1));return {q:(tag?`<div class="mute" style="font-size:15px">${tag}</div>`:'')+esc(row[0]),c:opts,a:opts.indexOf(row[1])}}
+function randIdx(len,n,r){return shuffle(r,[...Array(len).keys()]).slice(0,n)}
 function mcqItems(bank,r,n){return shuffle(r,bank).slice(0,n).map(row=>{const opts=shuffle(r,row.slice(1));return {q:esc(row[0]),c:opts,a:opts.indexOf(row[1])}})}
 const fmtCorrect = res => `答對 ${res.score} 題 · ${(res.time/1000).toFixed(1)} 秒`;
 const botCorrect = (max,tmin,tmax)=> r => ({score:rint(r,Math.floor(max*0.3),max),time:rint(r,tmin*1000,tmax*1000)});
 
 const GAMES={
- quiz:{name:"常識快問快答",icon:"🧠",rule:"5 題四選一，答對越多、越快越好！",dur:45,
-  gen:s=>({items:mcqItems(QUIZ,mulberry32(s),5)}),
-  play:(el,d,dl,done)=>sequentialPlay(el,d.items,dl,done),bot:botCorrect(5,12,40),fmt:fmtCorrect},
+ quiz:{name:"常識快問快答",icon:"🧠",rule:"6 題四選一：生活題、學生題、大人題各 2 題，答對越多、越快越好！",dur:60,
+  gen:(s,G)=>{const r=mulberry32(s);const ids=(G&&G.qs)||randIdx(QUIZ.length,6,r);return {items:ids.map(i=>qItem(QUIZ[i].slice(1),r,QCAT[QUIZ[i][0]]))}},
+  play:(el,d,dl,done)=>sequentialPlay(el,d.items,dl,done),bot:botCorrect(6,15,50),fmt:fmtCorrect},
  math:{name:"心算挑戰",icon:"➕",rule:"30 秒內算越多題越好，答錯會被凍結 1 秒！",dur:30,
   gen:s=>({s}),
   play:(el,d,dl,done)=>{const r=mulberry32(d.s);rushPlay(el,()=>{let a,b,q,ans;const t=rint(r,0,2);
@@ -370,15 +420,27 @@ const GAMES={
       $('#tst').onclick=()=>{if(fin)return;fin=true;clearInterval(fail);const ms=Math.round(performance.now()-t);const diff=Math.abs(ms-10000);el.innerHTML=`<div class="qtext">你按了 <span style="font-size:48px">${(ms/1000).toFixed(2)}</span> 秒</div><div class="center mute">差了 ${(diff/1000).toFixed(2)} 秒</div>`;done({score:-diff,time:ms})}}},
   bot:r=>{const ms=rint(r,6500,13500);return {score:-Math.abs(ms-10000),time:ms}},fmt:res=>res.time>=99999?'沒有按':`按了 ${(res.time/1000).toFixed(2)} 秒（差 ${(Math.abs(res.time-10000)/1000).toFixed(2)} 秒）`},
  life:{name:"生活比一比",icon:"🛒",rule:"二選一，選出正確的那一個！共 8 題，答對多又快的贏。",dur:50,
-  gen:s=>{const r=mulberry32(s);return {items:shuffle(r,LIFE).slice(0,8).map(row=>{const sw=r()<.5;return {q:esc(row[0]),c:sw?[row[2],row[1]]:[row[1],row[2]],a:sw?1:0}})}},
+  gen:(s,G)=>{const r=mulberry32(s);const ids=(G&&G.qs)||randIdx(LIFE.length,8,r);return {items:ids.map(i=>LIFE[i]).map(row=>{const sw=r()<.5;return {q:esc(row[0]),c:sw?[row[2],row[1]]:[row[1],row[2]],a:sw?1:0}})}},
   play:(el,d,dl,done)=>sequentialPlay(el,d.items,dl,done,{pause:500}),bot:botCorrect(8,15,45),fmt:fmtCorrect},
  riddle:{name:"腦筋急轉彎",icon:"🤪",rule:"5 題腦筋急轉彎四選一，答對多又快的贏！",dur:50,
-  gen:s=>({items:mcqItems(RIDDLE,mulberry32(s),5)}),
+  gen:(s,G)=>{const r=mulberry32(s);const ids=(G&&G.qs)||randIdx(RIDDLE.length,5,r);return {items:ids.map(i=>qItem(RIDDLE[i],r))}},
   play:(el,d,dl,done)=>sequentialPlay(el,d.items,dl,done,{pause:900}),bot:botCorrect(5,15,45),fmt:fmtCorrect}
 };
 const GAME_IDS=Object.keys(GAMES);
 if(params.get('fast')==='1'){GAME_IDS.forEach(g=>GAMES[g].dur=Math.min(GAMES[g].dur,12));DEFAULTS.minT=3;DEFAULTS.maxT=6;window.__fast=6}
 
+/* ===================== 出題（主持人這台記住出過的題目，不重複） ===================== */
+function usedGet(k){try{return JSON.parse(localStorage.getItem('auction_usedq_'+k))||[]}catch(e){return []}}
+function usedSet(k,v){try{localStorage.setItem('auction_usedq_'+k,JSON.stringify(v))}catch(e){}}
+function pickFresh(k,pool,n){let used=usedGet(k);let fresh=pool.filter(i=>!used.includes(i));if(fresh.length<n){used=used.filter(i=>!pool.includes(i));fresh=pool.slice()}
+  const out=fresh.sort(()=>Math.random()-.5).slice(0,n);usedSet(k,used.concat(out));return out}
+function pickQuestions(type){
+  const all=len=>[...Array(len).keys()];
+  if(type==='quiz'){const by=c=>all(QUIZ.length).filter(i=>QUIZ[i][0]===c);return [].concat(pickFresh('quiz',by('L'),2),pickFresh('quiz',by('K'),2),pickFresh('quiz',by('A'),2)).sort(()=>Math.random()-.5)}
+  if(type==='life')return pickFresh('life',all(LIFE.length),8);
+  if(type==='riddle')return pickFresh('riddle',all(RIDDLE.length),5);
+  return null;
+}
 /* ===================== 規則計算 ===================== */
 function splitPool(pool,ranked){ // ranked: [pid...] 由好到差
   const out={};if(pool<=0||!ranked.length)return out;
@@ -497,7 +559,7 @@ async function placeBid(amount,btn){
 let gameRunning=null;
 function runGame(){
   const G=S.game;if(gameRunning===G.seed)return;gameRunning=G.seed;
-  const gm=GAMES[G.type];const data=gm.gen(G.seed);const el=$('#gp');
+  const gm=GAMES[G.type];const data=gm.gen(G.seed,G);const el=$('#gp');
   const tick=()=>{const left=G.startAt-DB.now();if(left>0){el.innerHTML=`<div class="center"><div class="mute">${gm.icon} ${gm.name}</div><div class="huge">${Math.ceil(left/1000)}</div><p>${gm.rule}</p></div>`;setTimeout(tick,200);return}
     PROG={score:G.type==='timer'?-99999:(G.type==='reaction'?-4500:0),time:G.type==='timer'?99999:(G.type==='reaction'?4500:(G.endAt-G.startAt))};
     let fin=false;const finish=async res=>{if(fin)return;fin=true;res={score:res.score,time:Math.max(0,Math.round(res.time))};await DB.set(`rooms/${ROOM}/game/res/${myPid}`,res)};
@@ -518,7 +580,7 @@ function hostView(){
       <div class="card"><h2>👨‍👩‍👧‍👦 成員 <span id="cnt"></span></h2><div id="ml"></div>
       <hr style="border:0;border-top:1px solid #eee"><h2>👵 新增不玩遊戲的成員</h2><p class="mute">不用手機的長輩，由你幫他填禮物描述，他會拿最後一份禮物。</p><input id="en" placeholder="名字" maxlength="10" style="margin-bottom:6px"><input id="ed" placeholder="他的禮物提示" maxlength="40"><button class="btn small ghost" id="eadd" style="margin-top:6px">＋ 新增</button>
       <hr style="border:0;border-top:1px solid #eee"><h2>🤖 測試用</h2><button class="btn small ghost" id="bots">加入 12 個機器人玩家</button> <button class="btn small ghost" id="nobots">移除機器人</button>
-      <p class="mute">每人 ${st.start} 元 · 每次加 ${st.step} 元 · 手續費 ${st.fee} 元 · 隱藏時間 ${st.minT}～${st.maxT} 秒</p></div></div>
+      <p class="mute">每人 ${st.start} 元 · 每次加 ${st.step} 元 · 手續費 ${st.fee} 元 · 隱藏時間 20～60 秒（剩 4～6 人 15～40 秒、3 人以下 10～30 秒）</p></div></div>
       <div id="warn"></div><button class="btn green" id="start" style="font-size:24px;padding:18px">🎬 開始拍賣會</button>`,
       bind:()=>{bindMenu();
         $('#eadd').onclick=async()=>{const n=$('#en').value.trim(),d=$('#ed').value.trim();if(!n||!d)return toast('名字和禮物提示都要填');const pid='E'+genCode(3);await DB.set(`rooms/${ROOM}/members/${pid}`,{name:n,plays:false,balance:0,joined:DB.now()});await DB.set(`rooms/${ROOM}/gifts/${pid}`,{owner:pid,desc:d,sold:false});$('#en').value='';$('#ed').value=''};
@@ -537,7 +599,7 @@ function hostView(){
         const ctl=$('#ctl');const hi=A.high;
         const log=Object.keys(obj(A.log)).sort().reverse().map(k=>A.log[k]);
         $('#log').innerHTML=log.map((l,i)=>`<div style="${i===0?'font-weight:900;color:var(--red)':''}">${esc(nameOf(S,l.pid))} 出價 ${l.amount} 元</div>`).join('')||'<p class="mute">還沒有人出價</p>';
-        if(ph==='ready'){ctl.innerHTML=`<div class="card center"><p>請介紹這份禮物，大家準備好就按開始！</p><p class="mute">截止時間隨機 ${st.minT}～${st.maxT} 秒，誰都不知道 🤫</p><button class="btn green" id="open" style="font-size:26px;padding:20px">🔔 開始競標</button></div>`;$('#open').onclick=openAuction;return}
+        if(ph==='ready'){ctl.innerHTML=`<div class="card center"><p>請介紹這份禮物，大家準備好就按開始！</p><p class="mute">截止時間隨機 ${timerRange()[0]}～${timerRange()[1]} 秒，誰都不知道 🤫</p><button class="btn green" id="open" style="font-size:26px;padding:20px">🔔 開始競標</button></div>`;$('#open').onclick=openAuction;return}
         if(ph==='open'){ctl.innerHTML=`<div class="card center"><div class="mute">目前最高價</div><div class="huge" style="color:var(--red);font-size:140px">${hi?hi.amount:0}</div><div style="font-size:30px">${hi?'👑 '+esc(nameOf(S,hi.pid)):'還沒有人出價'}</div><div class="pulse" style="font-size:24px;margin-top:10px">⏳ 隨時可能響鈴⋯</div></div>`;return}
         const fees=obj(L.fees);
         ctl.innerHTML=`<div class="card center">${L.noBid?'<h2 style="font-size:36px">😶 流標！</h2><p>沒人出價，這份禮物放回去等等再拍。</p>':`<div class="big">🔔 成交！</div><p style="font-size:30px"><b>${esc(nameOf(S,L.winner))}</b> 用 <b style="color:var(--red)">${L.price}</b> 元得標</p>
@@ -583,8 +645,10 @@ async function nextGift(){
   const no=(S.gifts[g].no)||(Object.values(obj(S.gifts)).filter(x=>x.no).length+1);
   await DB.update(R(''),{['gifts/'+g+'/no']:no,'auction':{gid:g,status:'ready'},'lastResult':null,'game':null,'meta/phase':'ready','meta/round':(S.meta.round||0)+1});
 }
+function timerRange(){const st=S.meta.settings||DEFAULTS;if(params.get('fast')==='1')return [st.minT,st.maxT];
+  const n=playersLeft(S).filter(p=>!S.auction||p!==S.auction.gid).length;return n>=7?[20,60]:n>=4?[15,40]:[10,30]}
 async function openAuction(){
-  const st=S.meta.settings||DEFAULTS;const ms=(st.minT+Math.random()*(st.maxT-st.minT))*1000;
+  const [mn,mx]=timerRange();const ms=(mn+Math.random()*(mx-mn))*1000;
   await DB.update(R(''),{'auction/status':'open','auction/endAt':Math.round(DB.now()+ms),'meta/phase':'open'});
 }
 let closing=false;
@@ -609,8 +673,8 @@ async function afterClose(){
   if(L.noBid||!L.pool)return nextGift();
   if(left.length>=2){
     const used=obj(S.meta.used);let pool=GAME_IDS.filter(g=>!used[g]);if(!pool.length)pool=GAME_IDS.slice();
-    const type=pool[Math.floor(Math.random()*pool.length)];const parts={};left.forEach(p=>parts[p]=true);
-    await DB.update(R(''),{'game':{type,seed:Math.floor(Math.random()*1e9),pool:L.pool,parts,status:'intro'},'meta/phase':'intro',['meta/used/'+type]:true});
+    const type=pool[Math.floor(Math.random()*pool.length)];const parts={};left.forEach(p=>parts[p]=true);const qs=pickQuestions(type);
+    await DB.update(R(''),{'game':{type,seed:Math.floor(Math.random()*1e9),pool:L.pool,parts,status:'intro',qs},'meta/phase':'intro',['meta/used/'+type]:true});
   }else{
     if(left.length===1){await DB.update(R(''),{['members/'+left[0]+'/balance']:members(S)[left[0]].balance+L.pool})}
     return finalAssign();
