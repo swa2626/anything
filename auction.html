@@ -505,12 +505,16 @@ function playerView(){
         if($('#ed'))$('#ed').onclick=async()=>{await DB.set(`rooms/${ROOM}/gifts/${myPid}`,null)}}};
   }
   if(ph==='final') return playerFinal(top);
+  if(ph==='choose'){const C=S.choose||{};const mine=C.pid===myPid;
+    return {key:'choose'+(C.picked||'')+mine,shell:()=>top()+(mine?`<div class="card center"><div class="big">🎯</div><h2>最後二選一！</h2><p>你可以從這幾份裡挑一份帶回家</p></div>${C.opts.map(g=>`${giftCard(S,g)}<button class="btn gold" data-g="${g}">我要這份！</button>`).join('<div style="height:10px"></div>')}`
+      :`<div class="card center"><div class="big">🎯</div><h2>最後二選一</h2><p><b>${esc(nameOf(S,C.pid))}</b> 正在挑禮物⋯</p></div>`),
+      bind:()=>document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(confirm('確定選這份？'))chooseGift(b.dataset.g)})};}
   const A=S.auction||{}; const L=S.lastResult||{}; const G=S.game||{};
   if(ph==='ready'||ph==='open'||ph==='closed'){
     const g=A.gid; const isMine=g===myPid; const won=me.won;
     return {key:'auc'+ph+g+(won?'w':''),shell:()=>top()+(g?giftCard(S,g):'')+`<div id="ab"></div>`,patch:()=>{
       const ab=$('#ab'); if(!ab)return; const hi=A.high; const st=(S.meta.settings||DEFAULTS).step;
-      if(ph==='ready'){ab.innerHTML=`<div class="card center"><h2>🎤 主持人介紹中⋯</h2><p class="mute">等一下按下開始後，隨時可能響鈴結束！</p>${isMine?'<p><b>🤫 這是你的禮物，不能出價，請保持安靜～</b></p>':''}${won?'<p>你已經得標了，休息一下 😎</p>':''}</div>`;return}
+      if(ph==='ready'){ab.innerHTML=`<div class="card center"><h2>🎤 主持人介紹中⋯</h2><p class="mute">等一下按下開始後，隨時可能響鈴結束！<br>沒人出價的話，系統會隨機抽一個人、隨機出價 🎲</p>${isMine?'<p><b>🤫 這是你的禮物，不能出價，請保持安靜～</b></p>':''}${won?'<p>你已經得標了，休息一下 😎</p>':''}</div>`;return}
       if(ph==='open'){
         const cur=hi?hi.amount:0; const mineHigh=hi&&hi.pid===myPid; const can=!won&&!isMine&&me.plays;
         const btn=(add)=>{const amt=cur+add;return `<button class="btn ${add===st?'green':add===st*2?'gold':''}" data-amt="${amt}" ${(!can||amt>me.balance)?'disabled':''}>出 ${amt} 元（+${add}）</button>`};
@@ -522,8 +526,8 @@ function playerView(){
       // closed
       const fee=obj(L.fees)[myPid];
       ab.innerHTML=`<div class="card center">${L.noBid?'<h2>😶 沒人出價，流標！</h2><p class="mute">這份禮物等一下再拍。</p>':
-        (L.winner===myPid?`<div class="big">🎉</div><h2>恭喜你得標！</h2><p>花了 ${L.price} 元，剩下的 ${L.pool} 元放進小遊戲獎池給大家搶。</p><p class="mute">禮物先放著，最後一起拆！</p>`:
-        `<h2>🔔 成交！</h2><p><b>${esc(nameOf(S,L.winner))}</b> 用 <b>${L.price}</b> 元得標</p>${fee!=null?`<p style="color:var(--red)">你有喊價，扣手續費 ${fee} 元</p>`:''}<p>獎池 <b>${L.pool}</b> 元，等一下玩小遊戲搶！</p>`)}</div>`;
+        (L.winner===myPid?`<div class="big">${L.lucky?'🎲':'🎉'}</div><h2>${L.lucky?'沒人出價，你被系統抽中了！':'恭喜你得標！'}</h2><p>${L.lucky?'系統隨機幫你出價':'花了'} ${L.price} 元，剩下的 ${L.pool} 元放進小遊戲獎池給大家搶。</p><p class="mute">禮物先放著，最後一起拆！</p>`:
+        `<h2>${L.lucky?'🎲 沒人出價！':'🔔 成交！'}</h2><p>${L.lucky?'系統抽中':''}<b>${esc(nameOf(S,L.winner))}</b> ${L.lucky?'，隨機出價':'用'} <b>${L.price}</b> 元得標</p>${fee!=null?`<p style="color:var(--red)">你有喊價，扣手續費 ${fee} 元</p>`:''}<p>獎池 <b>${L.pool}</b> 元，等一下玩小遊戲搶！</p>`)}</div>`;
     }};
   }
   if(ph==='intro'||ph==='playing'||ph==='gameResult'){
@@ -602,7 +606,7 @@ function hostView(){
         if(ph==='ready'){ctl.innerHTML=`<div class="card center"><p>請介紹這份禮物，大家準備好就按開始！</p><p class="mute">截止時間隨機 ${timerRange()[0]}～${timerRange()[1]} 秒，誰都不知道 🤫</p><button class="btn green" id="open" style="font-size:26px;padding:20px">🔔 開始競標</button></div>`;$('#open').onclick=openAuction;return}
         if(ph==='open'){ctl.innerHTML=`<div class="card center"><div class="mute">目前最高價</div><div class="huge" style="color:var(--red);font-size:140px">${hi?hi.amount:0}</div><div style="font-size:30px">${hi?'👑 '+esc(nameOf(S,hi.pid)):'還沒有人出價'}</div><div class="pulse" style="font-size:24px;margin-top:10px">⏳ 隨時可能響鈴⋯</div></div>`;return}
         const fees=obj(L.fees);
-        ctl.innerHTML=`<div class="card center">${L.noBid?'<h2 style="font-size:36px">😶 流標！</h2><p>沒人出價，這份禮物放回去等等再拍。</p>':`<div class="big">🔔 成交！</div><p style="font-size:30px"><b>${esc(nameOf(S,L.winner))}</b> 用 <b style="color:var(--red)">${L.price}</b> 元得標</p>
+        ctl.innerHTML=`<div class="card center">${L.noBid?'<h2 style="font-size:36px">😶 流標！</h2><p>沒人出價，這份禮物放回去等等再拍。</p>':`${L.lucky?`<div class="big">🎲 沒人出價！</div><p style="font-size:30px">系統抽出幸運兒：<b>${esc(nameOf(S,L.winner))}</b></p><p style="font-size:30px">隨機出價 <b style="color:var(--red)">${L.price}</b> 元</p>`:`<div class="big">🔔 成交！</div><p style="font-size:30px"><b>${esc(nameOf(S,L.winner))}</b> 用 <b style="color:var(--red)">${L.price}</b> 元得標</p>`}
           ${Object.keys(fees).length?`<p>手續費：${Object.keys(fees).map(p=>esc(nameOf(S,p))+' −'+fees[p]).join('、')}</p>`:''}<p style="font-size:26px">💰 小遊戲獎池：<b>${L.pool}</b> 元</p>`}
           <button class="btn green" id="next" style="font-size:24px">下一步 ➜</button></div>`;
         $('#next').onclick=afterClose;
@@ -622,6 +626,10 @@ function hostView(){
       $('#nx').onclick=nextGift;
     }};
   }
+  if(ph==='choose'){const C=S.choose||{};
+    return {key:'choose'+(C.picked||''),shell:()=>head+`<h1 style="font-size:44px">🎯 最後二選一！</h1><p class="center" style="font-size:26px"><b>${esc(nameOf(S,C.pid))}</b> 可以從這 ${C.opts.length} 份裡挑一份，沒選到的留給還沒拿到禮物的人</p><div class="grid2">${C.opts.map(g=>`<div>${giftCard(S,g)}<button class="btn gold" data-g="${g}" style="font-size:22px">幫他選這份</button></div>`).join('')}</div>`,
+      bind:()=>{bindMenu();document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{if(confirm('確定幫 '+nameOf(S,C.pid)+' 選這份？'))chooseGift(b.dataset.g)})}};
+  }
   if(ph==='final'){
     const F=S.final||{};const asg=obj(F.assign);
     return {key:'final'+(F.reveal?'r':''),shell:()=>head+`<h1 style="font-size:44px">🎉 拆禮物時間！</h1><div class="card"><table><tr><th>誰</th><th>拿到的禮物</th><th>花了</th>${F.reveal?'<th>是誰送的</th>':''}</tr>${Object.keys(asg).sort((a,b)=>(S.gifts[asg[a]].no||99)-(S.gifts[asg[b]].no||99)).map(p=>{const g=asg[p];return `<tr><td>${esc(nameOf(S,p))}</td><td>#${S.gifts[g].no||'?'}「${esc(S.gifts[g].desc)}」</td><td>${S.gifts[g].price!=null?S.gifts[g].price+' 元':'—'}</td>${F.reveal?`<td><b>${esc(nameOf(S,S.gifts[g].owner))}</b></td>`:''}</tr>`}).join('')}</table></div>
@@ -636,9 +644,19 @@ const R=p=>`rooms/${ROOM}/`+p;
 async function addBots(){const n=12;const up={};for(let i=1;i<=n;i++){const pid='B'+genCode(3);up['members/'+pid]={name:'機器人'+i,plays:true,bot:true,balance:(S.meta.settings||DEFAULTS).start,joined:DB.now()+i};up['gifts/'+pid]={owner:pid,desc:BOT_GIFTS[i%BOT_GIFTS.length]+' '+i,sold:false}}await DB.update(R(''),up)}
 async function removeBots(){const up={};Object.keys(members(S)).filter(p=>members(S)[p].bot).forEach(p=>{up['members/'+p]=null;up['gifts/'+p]=null});await DB.update(R(''),up)}
 async function startAuction(){if(!confirm('確定開始？開始後就不能再加入新成員了。'))return;await DB.update(R('meta'),{phase:'starting'});await nextGift()}
+function canAssign(gifts,ppl){for(let t=0;t<300;t++){const sh=gifts.slice().sort(()=>Math.random()-.5);if(ppl.every((p,i)=>sh[i]&&sh[i]!==p))return true}return ppl.length===0}
+async function endGame(){
+  const mem=members(S);const left=playersLeft(S);const gifts=unsoldGifts(S);
+  if(left.length===1){const p=left[0];const others=Object.keys(mem).filter(x=>!mem[x].won&&x!==p);
+    const opts=gifts.filter(g=>g!==p&&canAssign(gifts.filter(x=>x!==g),others));
+    if(opts.length>=2){await DB.update(R(''),{'choose':{pid:p,opts},'meta/phase':'choose','auction/status':'closed'});return}
+    if(opts.length===1)return finalAssign({[p]:opts[0]});}
+  return finalAssign();
+}
+async function chooseGift(g){const C=S.choose;if(!C||!C.opts.includes(g))return;const r=await DB.tx(R('choose'),cur=>{if(!cur||cur.picked)return;cur.picked=g;return cur});}
 async function nextGift(){
   const left=playersLeft(S);const gifts=unsoldGifts(S);
-  if(left.length<=1||!gifts.length)return finalAssign();
+  if(left.length<=1||!gifts.length)return endGame();
   // 抽一份：至少要有一個還沒得標的玩家可以出價（不是送禮人自己）
   const ok=gifts.filter(g=>left.some(p=>p!==g));
   const g=ok[Math.floor(Math.random()*ok.length)];
@@ -659,12 +677,17 @@ async function closeAuction(){
     if(!r.committed)return;
     bell();
     const A=r.value;const st=S.meta.settings||DEFAULTS;const up={};const mem=members(S);
-    if(!A.high){up['lastResult']={gid:A.gid,noBid:true};up['meta/phase']='closed';await DB.update(R(''),up);return}
-    const w=A.high.pid,price=A.high.amount;const pool=Math.max(0,mem[w].balance-price);
+    let w,price,lucky=false;
+    if(!A.high){
+      const cand=playersLeft(S).filter(p=>p!==A.gid);
+      if(!cand.length){up['lastResult']={gid:A.gid,noBid:true};up['meta/phase']='closed';await DB.update(R(''),up);return}
+      w=cand[Math.floor(Math.random()*cand.length)];const b=mem[w].balance;
+      price=b>=5?5*(1+Math.floor(Math.random()*Math.floor(b/5))):b;lucky=true;
+    }else{w=A.high.pid;price=A.high.amount}const pool=Math.max(0,mem[w].balance-price);
     up['members/'+w+'/balance']=0;up['members/'+w+'/won']=A.gid;
     up['gifts/'+A.gid+'/sold']=true;up['gifts/'+A.gid+'/winner']=w;up['gifts/'+A.gid+'/price']=price;
     const fees={};Object.keys(obj(A.bidders)).forEach(p=>{if(p===w)return;const f=Math.min(st.fee,mem[p].balance);fees[p]=f;up['members/'+p+'/balance']=mem[p].balance-f});
-    up['lastResult']={gid:A.gid,winner:w,price,pool,fees};up['meta/phase']='closed';
+    up['lastResult']={gid:A.gid,winner:w,price,pool,fees,lucky};up['meta/phase']='closed';
     await DB.update(R(''),up);
   }finally{closing=false}
 }
@@ -677,7 +700,7 @@ async function afterClose(){
     await DB.update(R(''),{'game':{type,seed:Math.floor(Math.random()*1e9),pool:L.pool,parts,status:'intro',qs},'meta/phase':'intro',['meta/used/'+type]:true});
   }else{
     if(left.length===1){await DB.update(R(''),{['members/'+left[0]+'/balance']:members(S)[left[0]].balance+L.pool})}
-    return finalAssign();
+    return endGame();
   }
 }
 async function startGame(){const gm=GAMES[S.game.type];const startAt=DB.now()+5000;await DB.update(R(''),{'game/status':'playing','game/startAt':startAt,'game/endAt':startAt+gm.dur*1000,'meta/phase':'playing'})}
@@ -694,11 +717,11 @@ async function finishGame(force){
     await DB.update(R(''),up);ding();
   }finally{finishing=false}
 }
-async function finalAssign(){
-  const mem=members(S);const gifts=unsoldGifts(S);
-  const people=Object.keys(mem).filter(p=>!mem[p].won);
+async function finalAssign(preset){
+  preset=preset||{};const mem=members(S);const gifts=unsoldGifts(S).filter(g=>!Object.values(preset).includes(g));
+  const people=Object.keys(mem).filter(p=>!mem[p].won&&!preset[p]);
   let assign=null;
-  for(let t=0;t<500&&!assign;t++){const sh=gifts.slice().sort(()=>Math.random()-.5);const a={};let ok=sh.length>=people.length;people.forEach((p,i)=>{a[p]=sh[i];if(sh[i]===p||!sh[i])ok=false});if(ok)assign=a}
+  for(let t=0;t<500&&!assign;t++){const sh=gifts.slice().sort(()=>Math.random()-.5);const a=Object.assign({},preset);let ok=sh.length>=people.length;people.forEach((p,i)=>{a[p]=sh[i];if(sh[i]===p||!sh[i])ok=false});if(ok)assign=a}
   const up={};
   if(!assign){ // 只剩 1 人且剩下的是自己的禮物 → 跟最近得標的人交換
     assign={};const p=people[0],g=gifts[0];
@@ -715,14 +738,17 @@ async function finalAssign(){
 
 /* ---------- 主持人計時器 & 機器人 ---------- */
 const botCap={};
+let finalizing=false;
 function hostTick(){
   if(!S||!S.meta)return;const ph=S.meta.phase;const now=DB.now();
+  if(ph==='choose'&&S.choose&&S.choose.picked&&!finalizing){finalizing=true;finalAssign({[S.choose.pid]:S.choose.picked}).finally(()=>finalizing=false);return}
+  if(ph==='choose'&&S.choose&&!S.choose.picked&&members(S)[S.choose.pid]&&members(S)[S.choose.pid].bot&&!botPlayed['ch'+S.choose.pid]){botPlayed['ch'+S.choose.pid]=1;setTimeout(()=>chooseGift(S.choose.opts[0]),1500)}
   if(ph==='open'&&S.auction&&S.auction.status==='open'){
     if(now>=S.auction.endAt){closeAuction();return}
     // 機器人出價
     const A=S.auction;const st=S.meta.settings||DEFAULTS;const mem=members(S);
     Object.keys(mem).filter(p=>mem[p].bot&&mem[p].plays&&!mem[p].won&&p!==A.gid).forEach(p=>{
-      if(Math.random()>0.025)return;const key=A.gid+p;if(botCap[key]==null)botCap[key]=Math.floor(mem[p].balance*(0.2+Math.random()*0.7)/5)*5;
+      if(window.__nobid||Math.random()>0.025)return;const key=A.gid+p;if(botCap[key]==null)botCap[key]=Math.floor(mem[p].balance*(0.2+Math.random()*0.7)/5)*5;
       const cur=A.high?A.high.amount:0;if(A.high&&A.high.pid===p)return;const amt=cur+st.step*(Math.random()<.7?1:2);
       if(amt<=botCap[key]&&amt<=mem[p].balance)botBid(p,amt);
     });
