@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>🏰 南紡阿瓦隆</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#1d1b2f;color:#f4f1ff;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:17px;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 80px}
+h1{font-size:28px;text-align:center;margin:18px 0 4px}
+h2{font-size:21px;margin:6px 0 10px}
+.sub{text-align:center;color:#b7b0d8;margin-bottom:18px}
+.card{background:#2b2845;border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.card.gold{background:#3a3150;border:2px solid #f2c14e}
+.card.good{border:2px solid #4fc3f7}
+.card.evil{border:2px solid #ef5350}
+.card.neutral{border:2px solid #b388ff}
+button{font:inherit;border:0;border-radius:14px;padding:14px 16px;font-size:18px;font-weight:700;cursor:pointer;background:#f2c14e;color:#2b1d00;width:100%;margin:6px 0}
+button.sec{background:#45406a;color:#f4f1ff}
+button.ok{background:#43a047;color:#fff}
+button.no{background:#e53935;color:#fff}
+button.small{width:auto;padding:8px 12px;font-size:14px;margin:3px}
+button:disabled{opacity:.45}
+input,select{font:inherit;font-size:18px;width:100%;padding:12px;border-radius:12px;border:2px solid #45406a;background:#151325;color:#fff;margin:6px 0}
+label{color:#b7b0d8;font-size:15px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.muted{color:#b7b0d8;font-size:15px}
+.big{font-size:44px;text-align:center}
+.center{text-align:center}
+.track{display:flex;gap:6px;justify-content:space-between;margin:8px 0}
+.dot{flex:1;text-align:center;border-radius:12px;padding:6px 0;background:#151325;border:2px solid #45406a;font-size:13px}
+.dot b{display:block;font-size:16px}
+.dot.S{background:#1b5e20;border-color:#43a047}.dot.F{background:#7f1d1d;border-color:#e53935}.dot.cur{border-color:#f2c14e}
+.pill{display:inline-block;background:#45406a;border-radius:999px;padding:4px 12px;margin:3px;font-size:15px}
+.pill.me{background:#f2c14e;color:#2b1d00;font-weight:700}
+.pill.y{background:#2e7d32}.pill.n{background:#c62828}
+.hint{font-size:21px;font-weight:700;line-height:1.6;background:#151325;border-radius:14px;padding:16px;margin:10px 0}
+.timer{font-size:40px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.photos div{background:#151325;border-radius:12px;overflow:hidden;font-size:14px;text-align:center;padding-bottom:6px}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;display:block;margin-bottom:4px}
+.noimg{aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:#777}
+.seatbar{position:sticky;top:0;z-index:5;background:#120f22;padding:8px;border-bottom:2px solid #f2c14e;display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.seatbar button{width:auto;padding:6px 10px;font-size:14px;margin:0;background:#45406a;color:#fff}
+.seatbar button.on{background:#f2c14e;color:#2b1d00}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 18px;border-radius:12px;z-index:9;display:none}
+table{width:100%;border-collapse:collapse}td{padding:6px 4px;border-bottom:1px solid #45406a}
+details summary{cursor:pointer;font-weight:700;padding:6px 0}
+.preview{width:100%;border-radius:12px;margin-top:6px;display:none}
+.err{color:#ff8a80;font-size:15px;min-height:20px}
+</style>
+</head>
+<body>
+<div id="seatbar"></div>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAUsm0RAU93O55_NvGvi2CiZgbP1r-xXFY",
+  authDomain: "anything-598d3.firebaseapp.com",
+  databaseURL: "https://anything-598d3-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "anything-598d3",
+  storageBucket: "anything-598d3.firebasestorage.app",
+  messagingSenderId: "391001937652",
+  appId: "1:391001937652:web:749471216fa08c4926f0a1"
+};
+const Q = new URLSearchParams(location.search);
+const LOCAL = Q.get('test')==='1';
+const ROOT = 'avalon';
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)}
+
+/* ===== 題庫（加密，避免直接看到答案） ===== */
+const BANK=(function(){const k='PArsmtkXLxsPnujEafCdnud';const b=atob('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');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i)^k.charCodeAt(i%k.length);return JSON.parse(new TextDecoder().decode(u))})();
+const FLOORS=['B1','1F','2F','3F','4F'];
+const SIZES=[2,3,4,3,4];
+const ROLES={
+  merlin:{n:'梅林',t:'good',i:'🧙'},percival:{n:'派西維爾',t:'good',i:'🛡️'},loyal:{n:'忠誠',t:'good',i:'⚔️'},
+  morgana:{n:'魔甘娜',t:'evil',i:'🧝‍♀️'},assassin:{n:'刺客',t:'evil',i:'🗡️'},neutral:{n:'中立',t:'neutral',i:'🎭'}
+};
+const TEAMN={good:'好人',evil:'壞人',neutral:'中立'};
+function floorOptions(f){const B=BANK[f];return [...B.cands.map(c=>c.b),...B.decoys].filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a.localeCompare(b,'zh-Hant'))}
+
+/* ===== 資料庫（Firebase / 本機測試） ===== */
+function FirebaseDB(){
+  firebase.initializeApp(firebaseConfig);
+  const db=firebase.database();
+  let offset=0; db.ref('.info/serverTimeOffset').on('value',s=>offset=s.val()||0);
+  const r=p=>db.ref(ROOT+'/'+p);
+  return {
+    now:()=>Date.now()+offset,
+    get:async p=>(await r(p).once('value')).val(),
+    set:(p,v)=>r(p).set(v),
+    update:(p,v)=>r(p).update(v),
+    tx:async (p,fn)=>{const res=await r(p).transaction(cur=>{if(cur==null)return null;const out=fn(JSON.parse(JSON.stringify(cur)));return out===undefined?undefined:out},undefined,false);return res.committed},
+    listen:(p,cb)=>{const h=s=>cb(s.val());r(p).on('value',h);return ()=>r(p).off('value',h)}
+  };
+}
+function LocalDB(){
+  const KEY='avalon_local_db';
+  const bc=('BroadcastChannel' in window)?new BroadcastChannel('avalon_local'):null;
+  const subs=[];
+  const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}};
+  const parts=p=>p.split('/').filter(Boolean);
+  const getAt=(t,p)=>{let c=t;for(const k of parts(p)){if(c==null)return null;c=c[k]}return c===undefined?null:c};
+  const clean=v=>{if(v===null||v===undefined)return null;if(typeof v!=='object')return v;if(Array.isArray(v)){const a=v.map(clean);return a.some(x=>x!==null)?a:null}const o={};let any=false;for(const k in v){const c=clean(v[k]);if(c!==null){o[k]=c;any=true}}return any?o:null};
+  const setAt=(t,p,v)=>{const ks=parts(p);let c=t;for(let i=0;i<ks.length-1;i++){if(typeof c[ks[i]]!=='object'||c[ks[i]]==null)c[ks[i]]={};c=c[ks[i]]}const cv=clean(JSON.parse(JSON.stringify(v===undefined?null:v)));if(cv===null)delete c[ks[ks.length-1]];else c[ks[ks.length-1]]=cv;return t};
+  const save=t=>{try{localStorage.setItem(KEY,JSON.stringify(t))}catch(e){toast('測試資料太多，請按「重新開始」')}notify();bc&&bc.postMessage(1)};
+  const notify=()=>{const t=load();subs.forEach(s=>{const v=getAt(t,s.p);const j=JSON.stringify(v);if(j!==s.last){s.last=j;s.cb(v==null?null:JSON.parse(j))}})};
+  window.addEventListener('storage',e=>{if(e.key===KEY)notify()});
+  bc&&(bc.onmessage=()=>notify());
+  const full=p=>ROOT+'/'+p;
+  return {
+    now:()=>Date.now(),
+    get:async p=>{const v=getAt(load(),full(p));return v==null?null:JSON.parse(JSON.stringify(v))},
+    set:async (p,v)=>save(setAt(load(),full(p),v)),
+    update:async (p,v)=>{let t=load();for(const k in v)t=setAt(t,full(p)+'/'+k,v[k]);save(t)},
+    tx:async (p,fn)=>{let t=load();const cur=getAt(t,full(p));if(cur==null)return false;const out=fn(JSON.parse(JSON.stringify(cur)));if(out===undefined)return false;save(setAt(t,full(p),out));return true},
+    listen:(p,cb)=>{const s={p:full(p),cb,last:undefined};subs.push(s);setTimeout(notify,0);return ()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)}},
+    reset:()=>{localStorage.removeItem(KEY);notify()}
+  };
+}
+let DB=null;
+try{DB=LOCAL?LocalDB():FirebaseDB()}catch(e){DB=null}
+
+/* ===== 工具 ===== */
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sample=(a,n)=>shuffle(a).slice(0,n);
+const newCode=()=>Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
+const newId=()=>'p'+Math.random().toString(36).slice(2,9);
+const countSF=res=>({S:(res||[]).filter(x=>x==='S').length,F:(res||[]).filter(x=>x==='F').length});
+
+/* ===== 狀態 ===== */
+let ROOM=LOCAL?'TEST':(Q.get('room')||'').toUpperCase();
+let R=null;            // 房間資料
+let myPid=null;
+let unlisten=null;
+let showRole=false;
+let showAns=false;
+let lastRenderKey='';
+let photoData=null;
+const TEST_NAMES=['小史','阿明','小華','阿美','阿強','阿德'];
+
+function pidOf(){return LOCAL?(localStorage.getItem('avalon_test_seat')||null):localStorage.getItem('avalon_pid_'+ROOM)}
+function names(){const o={};for(const k in (R&&R.players)||{})o[k]=R.players[k].name;return o}
+function nm(p){return (R&&R.players&&R.players[p]&&R.players[p].name)||'?'}
+
+/* ===== 主畫面路由 ===== */
+function render(){
+  const app=$('#app');
+  renderSeatbar();
+  if(!DB){app.innerHTML='<div class="card">連不上資料庫，請檢查網路後重新整理。</div>';return}
+  if(!ROOM){app.innerHTML=homeHTML();bindHome();return}
+  if(!R){app.innerHTML='<div class="card center">讀取房間中…</div>';return}
+  myPid=pidOf();
+  if(R.status==='lobby'){app.innerHTML=lobbyHTML();bindLobby();return}
+  if(!myPid||!R.players[myPid]){app.innerHTML=reclaimHTML();bindReclaim();return}
+  app.innerHTML=gameHTML();bindGame();
+}
+
+/* ===== 首頁 ===== */
+function homeHTML(){return `
+<h1>🏰 南紡阿瓦隆</h1><div class="sub">6 人實境推理遊戲｜南紡購物中心一館</div>
+<div class="card"><h2>建立房間</h2>
+<label>你的名字</label><input id="cname" maxlength="8" placeholder="小史">
+<label>每關找品牌的時間</label>
+<select id="cdur"><option value="5">5 分鐘</option><option value="8" selected>8 分鐘</option><option value="10">10 分鐘</option><option value="15">15 分鐘</option></select>
+<button id="bcreate">建立房間</button></div>
+<div class="card"><h2>加入房間</h2>
+<label>房間代碼</label><input id="jcode" maxlength="4" placeholder="ABCD" style="text-transform:uppercase">
+<label>你的名字</label><input id="jname" maxlength="8">
+<button id="bjoin">加入</button></div>
+<div class="card"><h2>🧪 單機測試</h2><div class="muted">一支手機或電腦扮演 6 個人，自己把整場跑一遍。</div>
+<button class="sec" id="btest">進入測試模式</button></div>
+${rulesHTML()}`}
+function bindHome(){
+  $('#bcreate').onclick=async()=>{
+    const n=$('#cname').value.trim();if(!n)return toast('請輸入名字');
+    let code=newCode();for(let i=0;i<5&&await DB.get('rooms/'+code);i++)code=newCode();
+    const pid=newId();
+    await DB.set('rooms/'+code,{status:'lobby',created:DB.now(),host:pid,dur:+$('#cdur').value,players:{[pid]:{name:n,joined:DB.now()}}});
+    localStorage.setItem('avalon_pid_'+code,pid);
+    location.search='?room='+code;
+  };
+  $('#bjoin').onclick=async()=>{
+    const code=$('#jcode').value.trim().toUpperCase(),n=$('#jname').value.trim();
+    if(code.length!==4)return toast('請輸入 4 個字的房間代碼');if(!n)return toast('請輸入名字');
+    const r=await DB.get('rooms/'+code);if(!r)return toast('找不到這個房間');
+    const ps=r.players||{};
+    const same=Object.keys(ps).find(k=>ps[k].name===n);
+    if(r.status!=='lobby'){if(same){localStorage.setItem('avalon_pid_'+code,same);location.search='?room='+code;return}return toast('遊戲已經開始了')}
+    if(same)return toast('這個名字有人用了，換一個');
+    if(Object.keys(ps).length>=6)return toast('房間已經滿 6 人');
+    const pid=newId();await DB.set(`rooms/${code}/players/${pid}`,{name:n,joined:DB.now()});
+    localStorage.setItem('avalon_pid_'+code,pid);location.search='?room='+code;
+  };
+  $('#btest').onclick=()=>{location.search='?test=1'};
+}
+
+/* ===== 大廳 ===== */
+function lobbyHTML(){
+  const ps=R.players||{};const ids=Object.keys(ps).sort((a,b)=>ps[a].joined-ps[b].joined);
+  const me=pidOf();const inRoom=me&&ps[me];const isHost=me===R.host;
+  const link=location.origin+location.pathname+'?room='+ROOM;
+  return `<h1>🏰 南紡阿瓦隆</h1>
+<div class="card center"><div class="muted">房間代碼</div><div style="font-size:46px;font-weight:800;letter-spacing:8px">${esc(ROOM)}</div>
+${LOCAL?'':`<button class="sec" id="bcopy">複製邀請連結</button>`}</div>
+<div class="card"><h2>玩家（${ids.length}/6）</h2>${ids.map(k=>`<span class="pill ${k===me?'me':''}">${esc(ps[k].name)}${k===R.host?' 👑':''}</span>`).join('')}
+${ids.length<6?'<div class="muted" style="margin-top:8px">要剛好 6 個人才能開始</div>':''}</div>
+${inRoom?'':`<div class="card"><label>你的名字</label><input id="lname" maxlength="8"><button id="blj">加入這個房間</button></div>`}
+${isHost||LOCAL?`<button id="bstart" ${ids.length===6?'':'disabled'}>開始遊戲</button><div class="muted center">每關找品牌時間：${R.dur} 分鐘</div>`:(inRoom?'<div class="card center muted">等主持人按開始…</div>':'')}
+${LOCAL?'<button class="sec" id="breset">重新開始測試</button>':''}
+${rulesHTML()}`;
+}
+function bindLobby(){
+  const b=$('#bcopy');if(b)b.onclick=()=>{const link=location.origin+location.pathname+'?room='+ROOM;navigator.clipboard&&navigator.clipboard.writeText(link).then(()=>toast('已複製，貼到 LINE 群組就好'),()=>toast(link))};
+  const j=$('#blj');if(j)j.onclick=async()=>{const n=$('#lname').value.trim();if(!n)return toast('請輸入名字');const ps=R.players||{};if(Object.values(ps).some(p=>p.name===n))return toast('這個名字有人用了');if(Object.keys(ps).length>=6)return toast('房間已經滿了');const pid=newId();await DB.set(`rooms/${ROOM}/players/${pid}`,{name:n,joined:DB.now()});localStorage.setItem('avalon_pid_'+ROOM,pid);render()};
+  const s=$('#bstart');if(s)s.onclick=startGame;
+  const rs=$('#breset');if(rs)rs.onclick=resetTest;
+}
+function reclaimHTML(){
+  const ps=R.players||{};
+  return `<h1>🏰 南紡阿瓦隆</h1><div class="card"><h2>遊戲進行中</h2><div class="muted">如果你是斷線回來的，點自己的名字：</div>
+${Object.keys(ps).map(k=>`<button class="sec rc" data-p="${k}">${esc(ps[k].name)}</button>`).join('')}</div>`;
+}
+function bindReclaim(){document.querySelectorAll('.rc').forEach(b=>b.onclick=()=>{localStorage.setItem('avalon_pid_'+ROOM,b.dataset.p);render()})}
+
+/* ===== 開始遊戲 ===== */
+async function startGame(){
+  const ids=Object.keys(R.players||{});if(ids.length!==6)return toast('要 6 個人');
+  const roleList=shuffle(['merlin','percival','loyal','morgana','assassin','neutral']);
+  const roles={};ids.forEach((p,i)=>roles[p]=roleList[i]);
+  const targets=BANK.map(f=>Math.floor(Math.random()*f.cands.length));
+  await DB.update('rooms/'+ROOM,{
+    status:'play',roles,targets,
+    g:{phase:'reveal',m:0,rejects:0,ready:{_:0},results:['_'],log:['_'],team:['_'],votes:{_:0},subs:{_:0}}
+  });
+}
+function cleanArr(a){return (a||[]).filter(x=>x!=='_')}
+function cleanObj(o){const r={};for(const k in o||{})if(k!=='_')r[k]=o[k];return r}
+
+/* ===== 遊戲推進（任何一支手機都可以推進，用交易避免重複） ===== */
+function newTeamState(g){
+  const ids=Object.keys(R.players);
+  g.team=sample(ids,SIZES[g.m]);g.votes={_:0};g.subs={_:0};g.phase='vote';
+  return g;
+}
+async function advance(){
+  if(!R||R.status!=='play'||!R.g)return;
+  const g=R.g, ids=Object.keys(R.players), now=DB.now();
+  if(g.phase==='reveal'&&ids.every(p=>cleanObj(g.ready)[p])){
+    await DB.tx(`rooms/${ROOM}/g`,cur=>{if(cur.phase!=='reveal')return;return newTeamState(cur)});
+  }
+  if(g.phase==='vote'&&ids.every(p=>cleanObj(g.votes)[p]!==undefined)){
+    await DB.tx(`rooms/${ROOM}/g`,cur=>{
+      if(cur.phase!=='vote')return;const v=cleanObj(cur.votes);if(!ids.every(p=>v[p]!==undefined))return;
+      const yes=ids.filter(p=>v[p]===true);const pass=yes.length>ids.length/2;
+      cur.lastVote={m:cur.m,team:cleanArr(cur.team),yes,no:ids.filter(p=>v[p]!==true),pass,n:(cur.rejects||0)+1};
+      if(pass){cur.phase='mission';cur.subs={_:0};cur.deadline=DB.now()+(LOCAL?30:R.dur*60)*1000;return cur}
+      cur.rejects=(cur.rejects||0)+1;
+      if(cur.rejects>=5){cur.phase='end';cur.winner='evil';cur.reason='連續 5 次投票沒通過';return cur}
+      return newTeamState(cur);
+    });
+  }
+  if(g.phase==='mission'){
+    const team=cleanArr(g.team),subs=cleanObj(g.subs);
+    if(team.every(p=>subs[p])||now>g.deadline+1500){
+      await DB.tx(`rooms/${ROOM}/g`,cur=>{
+        if(cur.phase!=='mission')return;
+        const tm=cleanArr(cur.team),sb=cleanObj(cur.subs);
+        if(!(tm.every(p=>sb[p])||DB.now()>cur.deadline+1500))return;
+        const target=BANK[cur.m].cands[R.targets[cur.m]].b;
+        const wrong=tm.filter(p=>!sb[p]||sb[p].brand!==target).length;
+        const res=wrong===0?'S':'F';
+        cur.results=[...cleanArr(cur.results),res];
+        cur.log=[...cleanArr(cur.log),{m:cur.m,team:tm,wrong,res,brands:shuffle(tm.map(p=>sb[p]?sb[p].brand:'（沒有交）'))}];
+        cur.phase='result';return cur;
+      });
+    }
+  }
+}
+async function nextAfterResult(){
+  await DB.tx(`rooms/${ROOM}/g`,cur=>{
+    if(cur.phase!=='result')return;
+    const res=cleanArr(cur.results);const {S,F}=countSF(res);
+    if(F>=3){cur.phase='end';cur.winner='evil';cur.reason='任務失敗 3 次';return cur}
+    if(S>=3){
+      if(res.length===5){cur.phase='end';cur.winner='neutral';cur.reason='前四關兩勝兩敗、第五關成功，中立完成隱藏任務！';return cur}
+      cur.phase='assassin';return cur;
+    }
+    cur.m=cur.m+1;cur.rejects=0;cur.lastVote=null;return newTeamState(cur);
+  });
+}
+async function assassinate(target){
+  await DB.tx(`rooms/${ROOM}/g`,cur=>{
+    if(cur.phase!=='assassin')return;
+    cur.pick=target;cur.phase='end';
+    if(R.roles[target]==='merlin'){cur.winner='evil';cur.reason='刺客刺中了梅林！'}
+    else{cur.winner='good';cur.reason='任務成功 3 次，刺客也沒刺中梅林'}
+    return cur;
+  });
+}
+
+/* ===== 角色資訊 ===== */
+function knowledge(pid){
+  const role=R.roles[pid];const ids=Object.keys(R.players);
+  const by=r=>ids.filter(p=>R.roles[p]===r);
+  if(role==='merlin')return `你看得到的壞人：${[...by('morgana'),...by('assassin')].map(p=>`<span class="pill n">${esc(nm(p))}</span>`).join('')}<div class="muted">（你看不到中立是誰）不要講太明白，刺客會找你！</div>`;
+  if(role==='percival')return `其中一個是梅林、一個是魔甘娜：${[...by('merlin'),...by('morgana')].sort((a,b)=>nm(a).localeCompare(nm(b),'zh-Hant')).map(p=>`<span class="pill">${esc(nm(p))}</span>`).join('')}<div class="muted">你分不出誰是誰，要自己觀察。</div>`;
+  if(role==='morgana'||role==='assassin')return `你的壞人隊友：${ids.filter(p=>p!==pid&&ROLES[R.roles[p]].t==='evil').map(p=>`<span class="pill n">${esc(nm(p))}</span>`).join('')}${role==='assassin'?'<div class="muted">好人拿到 3 次成功時，你可以刺殺梅林，刺中就逆轉勝。</div>':'<div class="muted">派西維爾會把你當成梅林候選人，好好假扮梅林。</div>'}`;
+  if(role==='neutral')return `<div class="hint" style="font-size:18px">🤫 隱藏任務：讓前四關剛好<b>兩次成功、兩次失敗</b>，而且<b>第五關成功</b>，你就獨贏！</div><div class="muted">你收到的提示跟好人一樣。要拍對還是故意拍錯，自己決定。比數歪掉（有人先拿到 3 分）你就輸了。</div>`;
+  return '<div class="muted">你什麼都不知道，只能靠觀察和投票找出壞人。</div>';
+}
+function roleCard(pid){
+  const r=ROLES[R.roles[pid]];
+  return `<div class="card ${r.t}"><div class="big">${r.i}</div><h2 class="center">你是「${r.n}」</h2><div class="center muted">陣營：${TEAMN[r.t]}</div><div style="margin-top:10px">${knowledge(pid)}</div></div>`;
+}
+
+/* ===== 遊戲畫面 ===== */
+function trackHTML(g){
+  const res=cleanArr(g.results);
+  return `<div class="track">${FLOORS.map((f,i)=>`<div class="dot ${res[i]||''} ${i===g.m&&g.phase!=='end'?'cur':''}"><b>${res[i]==='S'?'✅':res[i]==='F'?'❌':f}</b>${res[i]?f:SIZES[i]+' 人'}</div>`).join('')}</div>
+<div class="muted center">本關投票否決：${g.rejects||0} / 5　${LOCAL&&showAns&&g.phase!=='end'?`｜答案：${esc(BANK[g.m].cands[R.targets[g.m]].b)}`:''}</div>`;
+}
+function gameHTML(){
+  const g=R.g, me=myPid, ids=Object.keys(R.players);
+  let h=`<div class="row" style="align-items:center"><div><b>🏰 南紡阿瓦隆</b> <span class="muted">${LOCAL?'測試':ROOM}</span></div>
+<div style="text-align:right"><button class="small sec" id="brole">${showRole?'收起身分':'看我的身分'}</button></div></div>`;
+  h+=trackHTML(g);
+  if(showRole&&g.phase!=='reveal'&&g.phase!=='end')h+=roleCard(me);
+  const lv=g.lastVote;
+  const voteBanner=lv?`<div class="card"><b>${lv.pass?'✅ 投票通過':'❌ 投票沒通過'}（${(lv.yes||[]).length} 比 ${(lv.no||[]).length}）</b>
+<div class="muted">隊伍：${lv.team.map(p=>esc(nm(p))).join('、')}</div>
+<div>同意：${(lv.yes||[]).map(p=>`<span class="pill y">${esc(nm(p))}</span>`).join('')||'（沒有）'}</div>
+<div>反對：${(lv.no||[]).map(p=>`<span class="pill n">${esc(nm(p))}</span>`).join('')||'（沒有）'}</div></div>`:'';
+
+  if(g.phase==='reveal'){
+    const rd=cleanObj(g.ready);
+    h+=roleCard(me);
+    h+=rd[me]?`<div class="card center">等其他人看完身分…（${Object.keys(rd).length}/6）</div>`:`<button id="bready">我看完了</button><div class="muted center">看完記得把螢幕蓋起來，不要給別人看到</div>`;
+    if(LOCAL)h+=`<button class="sec" id="tall">（測試）全部人都看完了</button>`;
+  }
+  else if(g.phase==='vote'){
+    const v=cleanObj(g.votes),team=cleanArr(g.team);
+    if(lv&&!lv.pass&&lv.m===g.m)h+=voteBanner;
+    h+=`<div class="card gold"><h2>🎲 第 ${g.m+1} 關｜${FLOORS[g.m]}</h2><div>系統抽出這關出任務的人：</div>
+<div style="margin:8px 0">${team.map(p=>`<span class="pill ${p===me?'me':''}">${esc(nm(p))}</span>`).join('')}</div>
+<div class="muted">你同意讓這組人出任務嗎？大家投完才會一起公布。</div></div>`;
+    h+=v[me]!==undefined?`<div class="card center">你已經投了「${v[me]?'同意':'反對'}」<br><span class="muted">已投票 ${Object.keys(v).length}/6</span></div>`
+      :`<div class="row"><button class="ok" id="vy">👍 同意</button><button class="no" id="vn">👎 反對</button></div><div class="muted center">已投票 ${Object.keys(v).length}/6</div>`;
+    if(LOCAL)h+=`<button class="sec" id="tallyes">（測試）其他人全部同意</button><button class="sec" id="tallno">（測試）其他人全部反對</button>`;
+  }
+  else if(g.phase==='mission'){
+    const team=cleanArr(g.team),subs=cleanObj(g.subs);
+    h+=voteBanner;
+    h+=`<div class="timer" id="timer"></div>`;
+    if(team.includes(me)&&!subs[me]){
+      const role=ROLES[R.roles[me]];const c=BANK[g.m].cands[R.targets[g.m]];
+      const hint=role.t==='evil'?c.e:c.g;
+      h+=`<div class="card gold"><h2>🔍 你的提示｜${FLOORS[g.m]}</h2><div class="hint">${esc(hint)}</div>
+<div class="muted">不能把提示內容講給別人聽喔！分開行動，找到後拍照。</div></div>
+<div class="card"><label>📷 拍下店家招牌</label><input type="file" accept="image/*" capture="environment" id="photo"><img class="preview" id="pv">
+<label>這是哪一家？</label><select id="brand"><option value="">請選擇品牌</option>${floorOptions(g.m).map(b=>`<option>${esc(b)}</option>`).join('')}</select>
+<div class="err" id="serr"></div><button id="bsub">送出答案</button></div>`;
+    }else if(team.includes(me)){
+      h+=`<div class="card center">✅ 你已經送出了，回集合點等大家<br><span class="muted">已送出 ${Object.keys(subs).length}/${team.length}</span></div>`;
+    }else{
+      h+=`<div class="card center"><h2>☕ 這關你不用出任務</h2>在 ${FLOORS[g.m]} 的集合點等大家回來<br><div style="margin:8px 0">出任務的人：${team.map(p=>`<span class="pill">${esc(nm(p))}</span>`).join('')}</div><span class="muted">已送出 ${Object.keys(subs).length}/${team.length}</span></div>`;
+    }
+    if(LOCAL)h+=`<button class="sec" id="tsubok">（測試）隊伍裡其他人全部交對</button><button class="sec" id="tsubrand">（測試）隊伍裡其他人隨便交</button><button class="sec" id="ttime">（測試）時間直接到</button>`;
+  }
+  else if(g.phase==='result'){
+    const L=cleanArr(g.log).slice(-1)[0];
+    h+=`<div class="card ${L.res==='S'?'good':'evil'} center"><div class="big">${L.res==='S'?'✅':'❌'}</div><h2>第 ${L.m+1} 關 ${FLOORS[L.m]}　任務${L.res==='S'?'成功':'失敗'}</h2>
+<div>${L.wrong===0?'所有人都拍對了！':`有 <b style="font-size:26px">${L.wrong}</b> 個人拍錯（或沒交）`}</div><div class="muted">出任務：${L.team.map(p=>esc(nm(p))).join('、')}</div></div>
+<div class="card"><h2>📸 這關的照片（已打亂，不顯示是誰）</h2><div class="photos" id="photos">${L.team.map(()=>'<div><div class="noimg">讀取中…</div></div>').join('')}</div>
+<div class="muted" style="margin-top:8px">大家選的品牌：${L.brands.map(esc).join('、')}</div></div>
+<div class="muted center">討論完，任何人都可以按：</div><button id="bnext">繼續</button>`;
+  }
+  else if(g.phase==='assassin'){
+    const isA=R.roles[me]==='assassin';
+    h+=`<div class="card gold center"><div class="big">🗡️</div><h2>好人完成 3 次任務！</h2><div>但還沒結束……刺客可以刺殺一個人。<br>刺中梅林，壞人就逆轉勝。</div></div>`;
+    if(isA){
+      const cand=ids.filter(p=>ROLES[R.roles[p]].t!=='evil');
+      h+=`<div class="card"><h2>你是刺客，誰是梅林？</h2><div class="muted">可以先跟魔甘娜討論，想好再按。</div>${cand.map(p=>`<button class="no kill" data-p="${p}">刺殺 ${esc(nm(p))}</button>`).join('')}</div>`;
+    }else h+=`<div class="card center">等刺客做決定…</div>`;
+  }
+  else if(g.phase==='end'){
+    const W={good:['🛡️ 好人獲勝！','good'],evil:['😈 壞人獲勝！','evil'],neutral:['🎭 中立獨贏！','neutral']}[g.winner];
+    const res=cleanArr(g.results);
+    h+=`<div class="card ${W[1]} center"><div class="big">${W[0].split(' ')[0]}</div><h2>${W[0].split(' ')[1]}</h2><div>${esc(g.reason)}</div>${g.pick?`<div class="muted">刺客刺殺了：${esc(nm(g.pick))}（${ROLES[R.roles[g.pick]].n}）</div>`:''}</div>
+<div class="card"><h2>每個人的身分</h2><table>${ids.map(p=>{const r=ROLES[R.roles[p]];return `<tr><td>${esc(nm(p))}</td><td>${r.i} ${r.n}</td><td class="muted">${TEAMN[r.t]}</td></tr>`}).join('')}</table></div>
+<div class="card"><h2>每關的答案</h2><table>${FLOORS.map((f,i)=>`<tr><td>${f}</td><td>${esc(BANK[i].cands[R.targets[i]].b)}</td><td>${res[i]==='S'?'✅':res[i]==='F'?'❌':'—'}</td></tr>`).join('')}</table></div>
+<div class="card"><h2>投票紀錄</h2>${cleanArr(g.log).length?'':'<div class="muted">沒有任務紀錄</div>'}${cleanArr(g.log).map(L=>`<div>${FLOORS[L.m]}：${L.team.map(p=>esc(nm(p))).join('、')} → ${L.res==='S'?'✅':'❌ 錯 '+L.wrong+' 張'}</div>`).join('')}</div>
+${R.host===me||LOCAL?'<button id="bagain">同一群人再玩一場</button>':'<div class="muted center">等主持人開新的一場</div>'}`;
+  }
+  if(LOCAL&&g.phase!=='end')h+=`<button class="sec" id="tans">${showAns?'隱藏答案':'（測試）顯示這關答案'}</button><button class="sec" id="breset">重新開始測試</button>`;
+  if(LOCAL&&g.phase==='end')h+=`<button class="sec" id="breset">重新開始測試</button>`;
+  h+=rulesHTML();
+  return h;
+}
+
+function bindGame(){
+  const g=R.g, me=myPid, ids=Object.keys(R.players);
+  const on=(id,fn)=>{const e=$('#'+id);if(e)e.onclick=fn};
+  on('brole',()=>{showRole=!showRole;render()});
+  on('bready',()=>DB.set(`rooms/${ROOM}/g/ready/${me}`,true));
+  on('tall',()=>{const u={};ids.forEach(p=>u[p]=true);DB.update(`rooms/${ROOM}/g/ready`,u)});
+  on('vy',()=>DB.set(`rooms/${ROOM}/g/votes/${me}`,true));
+  on('vn',()=>DB.set(`rooms/${ROOM}/g/votes/${me}`,false));
+  on('tallyes',()=>{const u={};ids.filter(p=>p!==me).forEach(p=>u[p]=true);DB.update(`rooms/${ROOM}/g/votes`,u)});
+  on('tallno',()=>{const u={};ids.filter(p=>p!==me).forEach(p=>u[p]=false);DB.update(`rooms/${ROOM}/g/votes`,u)});
+  on('tsubok',()=>{const t=BANK[g.m].cands[R.targets[g.m]].b;const u={};cleanArr(g.team).filter(p=>p!==me).forEach(p=>u[p]={brand:t});DB.update(`rooms/${ROOM}/g/subs`,u)});
+  on('tsubrand',()=>{const opts=floorOptions(g.m);const u={};cleanArr(g.team).filter(p=>p!==me).forEach(p=>u[p]={brand:opts[Math.floor(Math.random()*opts.length)]});DB.update(`rooms/${ROOM}/g/subs`,u)});
+  on('ttime',()=>DB.set(`rooms/${ROOM}/g/deadline`,DB.now()-5000));
+  on('tans',()=>{showAns=!showAns;render()});
+  on('breset',resetTest);
+  on('bnext',nextAfterResult);
+  on('bagain',playAgain);
+  document.querySelectorAll('.kill').forEach(b=>b.onclick=()=>{if(confirm(`確定刺殺 ${nm(b.dataset.p)}？`))assassinate(b.dataset.p)});
+  const ph=$('#photo');
+  if(ph){
+    if(photoData&&photoData.m===g.m){const pv=$('#pv');pv.src=photoData.d;pv.style.display='block'}
+    ph.onchange=async()=>{const f=ph.files[0];if(!f)return;$('#serr').textContent='照片處理中…';try{const d=await shrink(f);photoData={m:g.m,d};const pv=$('#pv');pv.src=d;pv.style.display='block';$('#serr').textContent=''}catch(e){$('#serr').textContent='照片讀不到，請再拍一次'}};
+    $('#brand').onchange=()=>$('#serr').textContent='';
+    on('bsub',async()=>{
+      const brand=$('#brand').value;
+      if(!(photoData&&photoData.m===g.m)&&!LOCAL){$('#serr').textContent='請先拍一張照片';return}
+      if(!brand){$('#serr').textContent='請選擇品牌';return}
+      if(!confirm(`確定送出「${brand}」？送出後不能改`))return;
+      $('#bsub').disabled=true;
+      if(photoData&&photoData.m===g.m)await DB.set(`rooms/${ROOM}/photos/m${g.m}/${me}`,photoData.d);
+      await DB.set(`rooms/${ROOM}/g/subs/${me}`,{brand});
+      photoData=null;
+    });
+  }
+  if(g.phase==='result')loadPhotos();
+}
+async function loadPhotos(){
+  const g=R.g;const L=cleanArr(g.log).slice(-1)[0];
+  const box=$('#photos');if(!box)return;
+  const ph=await DB.get(`rooms/${ROOM}/photos/m${L.m}`)||{};
+  const list=shuffle(L.team.map(p=>ph[p]||null));
+  if(!$('#photos'))return;
+  $('#photos').innerHTML=list.map(d=>d?`<div><img src="${d}"></div>`:'<div><div class="noimg">沒有照片</div></div>').join('');
+}
+function shrink(file){return new Promise((ok,bad)=>{const img=new Image();const url=URL.createObjectURL(file);img.onload=()=>{const M=720;let w=img.width,h=img.height;const s=Math.min(1,M/Math.max(w,h));w=Math.round(w*s);h=Math.round(h*s);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.6))};img.onerror=bad;img.src=url})}
+
+async function playAgain(){
+  await DB.update('rooms/'+ROOM,{status:'lobby',g:null,roles:null,targets:null,photos:null});
+}
+async function resetTest(){
+  if(!confirm('重新開始測試？'))return;
+  const ps={};TEST_NAMES.forEach((n,i)=>ps['t'+i]={name:n,joined:i});
+  showAns=false;showRole=false;photoData=null;
+  await DB.set('rooms/TEST',{status:'lobby',created:Date.now(),host:'t0',dur:1,players:ps});
+  localStorage.setItem('avalon_test_seat','t0');
+}
+
+/* ===== 測試模式：切換座位 ===== */
+function renderSeatbar(){
+  const bar=$('#seatbar');
+  if(!LOCAL||!R||!R.players){bar.innerHTML='';bar.className='';return}
+  bar.className='seatbar';
+  const cur=pidOf();
+  bar.innerHTML='<span style="width:100%;text-align:center;font-size:13px;color:#f2c14e">🧪 測試模式｜點名字切換成那個人的手機畫面</span>'+Object.keys(R.players).sort().map(p=>{
+    const r=R.roles&&R.roles[p]?ROLES[R.roles[p]].i:'';
+    return `<button class="${p===cur?'on':''}" data-s="${p}">${r} ${esc(R.players[p].name)}</button>`}).join('');
+  bar.querySelectorAll('button').forEach(b=>b.onclick=()=>{localStorage.setItem('avalon_test_seat',b.dataset.s);showRole=false;photoData=null;render();window.scrollTo(0,0)});
+}
+
+/* ===== 規則 ===== */
+function rulesHTML(){return `<details class="card"><summary>📖 遊戲規則</summary>
+<p><b>角色（6 人）</b><br>好人：梅林、派西維爾、忠誠<br>壞人：魔甘娜、刺客<br>中立：自己一國，有隱藏任務</p>
+<p><b>誰知道什麼</b><br>梅林看得到 2 個壞人（看不到中立）。派西維爾看得到梅林和魔甘娜，但分不出誰是誰。兩個壞人互相認識。忠誠和中立什麼都不知道。</p>
+<p><b>每一關</b><br>① 系統隨機抽人出任務（2、3、4、3、4 人）<br>② 全部人用手機投票，過半同意才出發；沒過就重抽，連續 5 次沒過壞人贏<br>③ 出任務的人各自收到提示：好人和中立比較清楚，壞人比較模糊<br>④ 分開行動、限時找到品牌，拍照並選品牌送出，不能講出自己的提示<br>⑤ 只要有 1 個人拍錯，任務就失敗。系統只公布錯幾張，不說是誰</p>
+<p><b>關卡地點</b>：一館 B1 → 1F → 2F → 3F → 4F</p>
+<p><b>勝負</b><br>• 失敗 3 次：壞人贏<br>• 好人 3 勝 0 敗或 3 勝 1 敗：刺客刺殺一人，刺中梅林壞人贏，沒刺中好人贏<br>• 前四關兩勝兩敗、第五關成功：中立獨贏（沒有刺殺）<br>• 前四關兩勝兩敗、第五關失敗：壞人贏<br>• 中立沒完成隱藏任務就是輸</p></details>`}
+
+/* ===== 啟動 ===== */
+async function boot(){
+  if(!DB){render();return}
+  if(LOCAL){
+    const r=await DB.get('rooms/TEST');
+    if(!r){const ps={};TEST_NAMES.forEach((n,i)=>ps['t'+i]={name:n,joined:i});await DB.set('rooms/TEST',{status:'lobby',created:Date.now(),host:'t0',dur:1,players:ps})}
+    if(!localStorage.getItem('avalon_test_seat'))localStorage.setItem('avalon_test_seat','t0');
+  }
+  if(ROOM){
+    unlisten=DB.listen('rooms/'+ROOM,v=>{
+      if(!v){R=null;$('#app').innerHTML='<div class="card center">找不到這個房間<br><a href="?" style="color:#f2c14e">回首頁</a></div>';return}
+      const key=JSON.stringify(v.g||'')+v.status+JSON.stringify(v.players)+JSON.stringify(v.roles||'');
+      R=v;
+      const focused=document.activeElement&&['INPUT','SELECT'].includes(document.activeElement.tagName)&&v.status==='lobby';
+      if(key!==lastRenderKey&&!focused){lastRenderKey=key;keepForm(render)}
+      advance();
+    });
+  }else render();
+  setInterval(()=>{
+    if(!R||!R.g)return;
+    if(R.g.phase==='mission'){const t=$('#timer');const left=Math.max(0,Math.round((R.g.deadline-DB.now())/1000));if(t){t.textContent=`⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;t.style.color=left<=60?'#ff8a80':''}
+      if(DB.now()>R.g.deadline+1500)advance();}
+  },500);
+}
+function keepForm(fn){
+  const sel=$('#brand');const v=sel?sel.value:null;const m=R&&R.g?R.g.m:null;
+  fn();
+  const s2=$('#brand');if(s2&&v)s2.value=v;
+}
+boot();
+</script>
+</body>
+</html>
