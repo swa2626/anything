@@ -75,7 +75,7 @@ const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)}
 
 /* ===== 題庫（加密，避免直接看到答案） ===== */
-const BANK=(function(){const k='PArsmtkXLxsPnujEafCdnud';const b=atob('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');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i)^k.charCodeAt(i%k.length);return JSON.parse(new TextDecoder().decode(u))})();
+const BANK=(function(){const k='KHoBOeWdrKMEdHlmQuPuMFz';const b=atob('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');const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i)^k.charCodeAt(i%k.length);return JSON.parse(new TextDecoder().decode(u))})();
 const FLOORS=['B1','1F','2F','3F','4F'];
 const SIZES=[2,3,4,3,4];
 const ROLES={
@@ -167,8 +167,6 @@ function homeHTML(){return `
 <h1>🏰 南紡阿瓦隆</h1><div class="sub">6 人實境推理遊戲｜南紡購物中心一館</div>
 <div class="card"><h2>建立房間</h2>
 <label>你的名字</label><input id="cname" maxlength="8" placeholder="小史">
-<label>每關找品牌的時間</label>
-<select id="cdur"><option value="5">5 分鐘</option><option value="8" selected>8 分鐘</option><option value="10">10 分鐘</option><option value="15">15 分鐘</option></select>
 <button id="bcreate">建立房間</button></div>
 <div class="card"><h2>加入房間</h2>
 <label>房間代碼</label><input id="jcode" maxlength="4" placeholder="ABCD" style="text-transform:uppercase">
@@ -182,7 +180,7 @@ function bindHome(){
     const n=$('#cname').value.trim();if(!n)return toast('請輸入名字');
     let code=newCode();for(let i=0;i<5&&await DB.get('rooms/'+code);i++)code=newCode();
     const pid=newId();
-    await DB.set('rooms/'+code,{status:'lobby',created:DB.now(),host:pid,dur:+$('#cdur').value,players:{[pid]:{name:n,joined:DB.now()}}});
+    await DB.set('rooms/'+code,{status:'lobby',created:DB.now(),host:pid,players:{[pid]:{name:n,joined:DB.now()}}});
     localStorage.setItem('avalon_pid_'+code,pid);
     location.search='?room='+code;
   };
@@ -212,7 +210,7 @@ ${LOCAL?'':`<button class="sec" id="bcopy">複製邀請連結</button>`}</div>
 <div class="card"><h2>玩家（${ids.length}/6）</h2>${ids.map(k=>`<span class="pill ${k===me?'me':''}">${esc(ps[k].name)}${k===R.host?' 👑':''}</span>`).join('')}
 ${ids.length<6?'<div class="muted" style="margin-top:8px">要剛好 6 個人才能開始</div>':''}</div>
 ${inRoom?'':`<div class="card"><label>你的名字</label><input id="lname" maxlength="8"><button id="blj">加入這個房間</button></div>`}
-${isHost||LOCAL?`<button id="bstart" ${ids.length===6?'':'disabled'}>開始遊戲</button><div class="muted center">每關找品牌時間：${R.dur} 分鐘</div>`:(inRoom?'<div class="card center muted">等主持人按開始…</div>':'')}
+${isHost||LOCAL?`<button id="bstart" ${ids.length===6?'':'disabled'}>開始遊戲</button>`:(inRoom?'<div class="card center muted">等主持人按開始…</div>':'')}
 ${LOCAL?'<button class="sec" id="breset">重新開始測試</button>':''}
 ${rulesHTML()}`;
 }
@@ -236,8 +234,8 @@ async function startGame(){
   const roles={};ids.forEach((p,i)=>roles[p]=roleList[i]);
   const targets=BANK.map(f=>Math.floor(Math.random()*f.cands.length));
   await DB.update('rooms/'+ROOM,{
-    status:'play',roles,targets,
-    g:{phase:'reveal',m:0,rejects:0,ready:{_:0},results:['_'],log:['_'],team:['_'],votes:{_:0},subs:{_:0}}
+    status:'play',roles,targets,order:shuffle(ids),
+    g:{phase:'reveal',m:0,li:0,rejects:0,ready:{_:0},results:['_'],log:['_'],team:['_'],votes:{_:0},subs:{_:0}}
   });
 }
 function cleanArr(a){return (a||[]).filter(x=>x!=='_')}
@@ -245,9 +243,17 @@ function cleanObj(o){const r={};for(const k in o||{})if(k!=='_')r[k]=o[k];return
 
 /* ===== 遊戲推進（任何一支手機都可以推進，用交易避免重複） ===== */
 function newTeamState(g){
-  const ids=Object.keys(R.players);
-  g.team=sample(ids,SIZES[g.m]);g.votes={_:0};g.subs={_:0};g.phase='vote';
+  g.team=['_'];g.votes={_:0};g.subs={_:0};g.phase='pick';
   return g;
+}
+const leaderOf=g=>R.order[(g.li||0)%R.order.length];
+async function submitTeam(team){
+  const m=R.g.m;
+  await DB.tx(`rooms/${ROOM}/g`,cur=>{
+    if(cur.phase!=='pick'||cur.m!==m)return;
+    if(team.length!==SIZES[cur.m])return;
+    cur.team=team;cur.votes={_:0};cur.phase='vote';return cur;
+  });
 }
 async function advance(){
   if(!R||R.status!=='play'||!R.g)return;
@@ -259,8 +265,9 @@ async function advance(){
     await DB.tx(`rooms/${ROOM}/g`,cur=>{
       if(cur.phase!=='vote')return;const v=cleanObj(cur.votes);if(!ids.every(p=>v[p]!==undefined))return;
       const yes=ids.filter(p=>v[p]===true);const pass=yes.length>ids.length/2;
-      cur.lastVote={m:cur.m,team:cleanArr(cur.team),yes,no:ids.filter(p=>v[p]!==true),pass,n:(cur.rejects||0)+1};
-      if(pass){cur.phase='mission';cur.subs={_:0};cur.deadline=DB.now()+(LOCAL?30:R.dur*60)*1000;return cur}
+      cur.lastVote={m:cur.m,leader:leaderOf(cur),team:cleanArr(cur.team),yes,no:ids.filter(p=>v[p]!==true),pass,n:(cur.rejects||0)+1};
+      cur.li=(cur.li||0)+1;
+      if(pass){cur.phase='mission';cur.subs={_:0};return cur}
       cur.rejects=(cur.rejects||0)+1;
       if(cur.rejects>=5){cur.phase='end';cur.winner='evil';cur.reason='連續 5 次投票沒通過';return cur}
       return newTeamState(cur);
@@ -268,11 +275,11 @@ async function advance(){
   }
   if(g.phase==='mission'){
     const team=cleanArr(g.team),subs=cleanObj(g.subs);
-    if(team.every(p=>subs[p])||now>g.deadline+1500){
+    if(team.every(p=>subs[p])){
       await DB.tx(`rooms/${ROOM}/g`,cur=>{
         if(cur.phase!=='mission')return;
         const tm=cleanArr(cur.team),sb=cleanObj(cur.subs);
-        if(!(tm.every(p=>sb[p])||DB.now()>cur.deadline+1500))return;
+        if(!tm.every(p=>sb[p]))return;
         const target=BANK[cur.m].cands[R.targets[cur.m]].b;
         const wrong=tm.filter(p=>!sb[p]||sb[p].brand!==target).length;
         const res=wrong===0?'S':'F';
@@ -324,7 +331,8 @@ function roleCard(pid){
 function trackHTML(g){
   const res=cleanArr(g.results);
   return `<div class="track">${FLOORS.map((f,i)=>`<div class="dot ${res[i]||''} ${i===g.m&&g.phase!=='end'?'cur':''}"><b>${res[i]==='S'?'✅':res[i]==='F'?'❌':f}</b>${res[i]?f:SIZES[i]+' 人'}</div>`).join('')}</div>
-<div class="muted center">本關投票否決：${g.rejects||0} / 5　${LOCAL&&showAns&&g.phase!=='end'?`｜答案：${esc(BANK[g.m].cands[R.targets[g.m]].b)}`:''}</div>`;
+<div class="center" style="margin:6px 0">${(R.order||[]).map(p=>`<span class="pill ${p===leaderOf(g)&&g.phase!=='end'?'me':''}">${p===leaderOf(g)&&g.phase!=='end'?'👑 ':''}${esc(nm(p))}</span>`).join('<span class="muted">›</span>')}</div>
+<div class="muted center">👑＝現在的領袖｜本關投票否決：${g.rejects||0} / 5　${LOCAL&&showAns&&g.phase!=='end'?`｜答案：${esc(BANK[g.m].cands[R.targets[g.m]].b)}`:''}</div>`;
 }
 function gameHTML(){
   const g=R.g, me=myPid, ids=Object.keys(R.players);
@@ -334,7 +342,7 @@ function gameHTML(){
   if(showRole&&g.phase!=='reveal'&&g.phase!=='end')h+=roleCard(me);
   const lv=g.lastVote;
   const voteBanner=lv?`<div class="card"><b>${lv.pass?'✅ 投票通過':'❌ 投票沒通過'}（${(lv.yes||[]).length} 比 ${(lv.no||[]).length}）</b>
-<div class="muted">隊伍：${lv.team.map(p=>esc(nm(p))).join('、')}</div>
+<div class="muted">領袖 ${esc(nm(lv.leader))} 選的隊伍：${lv.team.map(p=>esc(nm(p))).join('、')}</div>
 <div>同意：${(lv.yes||[]).map(p=>`<span class="pill y">${esc(nm(p))}</span>`).join('')||'（沒有）'}</div>
 <div>反對：${(lv.no||[]).map(p=>`<span class="pill n">${esc(nm(p))}</span>`).join('')||'（沒有）'}</div></div>`:'';
 
@@ -344,10 +352,21 @@ function gameHTML(){
     h+=rd[me]?`<div class="card center">等其他人看完身分…（${Object.keys(rd).length}/6）</div>`:`<button id="bready">我看完了</button><div class="muted center">看完記得把螢幕蓋起來，不要給別人看到</div>`;
     if(LOCAL)h+=`<button class="sec" id="tall">（測試）全部人都看完了</button>`;
   }
+  else if(g.phase==='pick'){
+    const L=leaderOf(g);
+    if(lv&&!lv.pass&&lv.m===g.m)h+=voteBanner;
+    if(L===me){
+      h+=`<div class="card gold"><h2>👑 你是領袖｜第 ${g.m+1} 關 ${FLOORS[g.m]}</h2><div>請選 <b style="font-size:24px">${SIZES[g.m]}</b> 個人出任務（可以選自己）：</div>
+${R.order.map(p=>`<label style="display:flex;align-items:center;gap:10px;font-size:19px;color:#f4f1ff;padding:8px 4px;border-bottom:1px solid #45406a"><input type="checkbox" class="pk" value="${p}" style="width:26px;height:26px;margin:0">${esc(nm(p))}${p===me?'（你）':''}</label>`).join('')}
+<div class="err" id="perr"></div><button id="bpick">送出隊伍，讓大家投票</button></div>`;
+    }else{
+      h+=`<div class="card center"><h2>第 ${g.m+1} 關｜${FLOORS[g.m]}</h2>等領袖 <b>👑 ${esc(nm(L))}</b> 選出 ${SIZES[g.m]} 個人出任務…<div class="muted">可以趁現在討論，影響領袖的決定</div></div>`;
+    }
+    if(LOCAL)h+=`<button class="sec" id="trpick">（測試）領袖隨機選人</button>`;
+  }
   else if(g.phase==='vote'){
     const v=cleanObj(g.votes),team=cleanArr(g.team);
-    if(lv&&!lv.pass&&lv.m===g.m)h+=voteBanner;
-    h+=`<div class="card gold"><h2>🎲 第 ${g.m+1} 關｜${FLOORS[g.m]}</h2><div>系統抽出這關出任務的人：</div>
+    h+=`<div class="card gold"><h2>🗳️ 第 ${g.m+1} 關｜${FLOORS[g.m]}</h2><div>領袖 <b>👑 ${esc(nm(leaderOf(g)))}</b> 選了這些人出任務：</div>
 <div style="margin:8px 0">${team.map(p=>`<span class="pill ${p===me?'me':''}">${esc(nm(p))}</span>`).join('')}</div>
 <div class="muted">你同意讓這組人出任務嗎？大家投完才會一起公布。</div></div>`;
     h+=v[me]!==undefined?`<div class="card center">你已經投了「${v[me]?'同意':'反對'}」<br><span class="muted">已投票 ${Object.keys(v).length}/6</span></div>`
@@ -357,12 +376,11 @@ function gameHTML(){
   else if(g.phase==='mission'){
     const team=cleanArr(g.team),subs=cleanObj(g.subs);
     h+=voteBanner;
-    h+=`<div class="timer" id="timer"></div>`;
     if(team.includes(me)&&!subs[me]){
       const role=ROLES[R.roles[me]];const c=BANK[g.m].cands[R.targets[g.m]];
       const hint=role.t==='evil'?c.e:c.g;
       h+=`<div class="card gold"><h2>🔍 你的提示｜${FLOORS[g.m]}</h2><div class="hint">${esc(hint)}</div>
-<div class="muted">不能把提示內容講給別人聽喔！分開行動，找到後拍照。</div></div>
+<div class="muted">不能把提示內容講給別人聽喔！分開行動，不限時間，找到後拍照。</div></div>
 <div class="card"><label>📷 拍下店家招牌</label><input type="file" accept="image/*" capture="environment" id="photo"><img class="preview" id="pv">
 <label>這是哪一家？</label><select id="brand"><option value="">請選擇品牌</option>${floorOptions(g.m).map(b=>`<option>${esc(b)}</option>`).join('')}</select>
 <div class="err" id="serr"></div><button id="bsub">送出答案</button></div>`;
@@ -371,7 +389,7 @@ function gameHTML(){
     }else{
       h+=`<div class="card center"><h2>☕ 這關你不用出任務</h2>在 ${FLOORS[g.m]} 的集合點等大家回來<br><div style="margin:8px 0">出任務的人：${team.map(p=>`<span class="pill">${esc(nm(p))}</span>`).join('')}</div><span class="muted">已送出 ${Object.keys(subs).length}/${team.length}</span></div>`;
     }
-    if(LOCAL)h+=`<button class="sec" id="tsubok">（測試）隊伍裡其他人全部交對</button><button class="sec" id="tsubrand">（測試）隊伍裡其他人隨便交</button><button class="sec" id="ttime">（測試）時間直接到</button>`;
+    if(LOCAL)h+=`<button class="sec" id="tsubok">（測試）隊伍裡其他人全部交對</button><button class="sec" id="tsubrand">（測試）隊伍裡其他人隨便交</button>`;
   }
   else if(g.phase==='result'){
     const L=cleanArr(g.log).slice(-1)[0];
@@ -416,7 +434,9 @@ function bindGame(){
   on('tallno',()=>{const u={};ids.filter(p=>p!==me).forEach(p=>u[p]=false);DB.update(`rooms/${ROOM}/g/votes`,u)});
   on('tsubok',()=>{const t=BANK[g.m].cands[R.targets[g.m]].b;const u={};cleanArr(g.team).filter(p=>p!==me).forEach(p=>u[p]={brand:t});DB.update(`rooms/${ROOM}/g/subs`,u)});
   on('tsubrand',()=>{const opts=floorOptions(g.m);const u={};cleanArr(g.team).filter(p=>p!==me).forEach(p=>u[p]={brand:opts[Math.floor(Math.random()*opts.length)]});DB.update(`rooms/${ROOM}/g/subs`,u)});
-  on('ttime',()=>DB.set(`rooms/${ROOM}/g/deadline`,DB.now()-5000));
+  on('trpick',()=>submitTeam(sample(R.order,SIZES[g.m])));
+  on('bpick',()=>{const t=[...document.querySelectorAll('.pk:checked')].map(x=>x.value);if(t.length!==SIZES[g.m]){$('#perr').textContent=`要剛好選 ${SIZES[g.m]} 個人（現在 ${t.length} 個）`;return}submitTeam(t)});
+  document.querySelectorAll('.pk').forEach(x=>x.onchange=()=>{const e=$('#perr');if(e)e.textContent=''});
   on('tans',()=>{showAns=!showAns;render()});
   on('breset',resetTest);
   on('bnext',nextAfterResult);
@@ -457,7 +477,7 @@ async function resetTest(){
   if(!confirm('重新開始測試？'))return;
   const ps={};TEST_NAMES.forEach((n,i)=>ps['t'+i]={name:n,joined:i});
   showAns=false;showRole=false;photoData=null;
-  await DB.set('rooms/TEST',{status:'lobby',created:Date.now(),host:'t0',dur:1,players:ps});
+  await DB.set('rooms/TEST',{status:'lobby',created:Date.now(),host:'t0',players:ps});
   localStorage.setItem('avalon_test_seat','t0');
 }
 
@@ -477,7 +497,7 @@ function renderSeatbar(){
 function rulesHTML(){return `<details class="card"><summary>📖 遊戲規則</summary>
 <p><b>角色（6 人）</b><br>好人：梅林、派西維爾、忠誠<br>壞人：魔甘娜、刺客<br>中立：自己一國，有隱藏任務</p>
 <p><b>誰知道什麼</b><br>梅林看得到 2 個壞人（看不到中立）。派西維爾看得到梅林和魔甘娜，但分不出誰是誰。兩個壞人互相認識。忠誠和中立什麼都不知道。</p>
-<p><b>每一關</b><br>① 系統隨機抽人出任務（2、3、4、3、4 人）<br>② 全部人用手機投票，過半同意才出發；沒過就重抽，連續 5 次沒過壞人贏<br>③ 出任務的人各自收到提示：好人和中立比較清楚，壞人比較模糊<br>④ 分開行動、限時找到品牌，拍照並選品牌送出，不能講出自己的提示<br>⑤ 只要有 1 個人拍錯，任務就失敗。系統只公布錯幾張，不說是誰</p>
+<p><b>每一關</b><br>① 照順序輪流當領袖，領袖選人出任務（2、3、4、3、4 人，可以選自己）<br>② 全部人用手機投票，過半同意才出發；不管有沒有通過，下次都換下一位當領袖。同一關連續 5 次沒過，壞人贏<br>③ 出任務的人各自收到提示：好人和中立比較清楚，壞人比較模糊<br>④ 分開行動、不限時間，找到品牌拍照並選品牌送出，不能講出自己的提示<br>⑤ 只要有 1 個人拍錯，任務就失敗。系統只公布錯幾張，不說是誰</p>
 <p><b>關卡地點</b>：一館 B1 → 1F → 2F → 3F → 4F</p>
 <p><b>勝負</b><br>• 失敗 3 次：壞人贏<br>• 好人 3 勝 0 敗或 3 勝 1 敗：刺客刺殺一人，刺中梅林壞人贏，沒刺中好人贏<br>• 前四關兩勝兩敗、第五關成功：中立獨贏（沒有刺殺）<br>• 前四關兩勝兩敗、第五關失敗：壞人贏<br>• 中立沒完成隱藏任務就是輸</p></details>`}
 
@@ -486,7 +506,7 @@ async function boot(){
   if(!DB){render();return}
   if(LOCAL){
     const r=await DB.get('rooms/TEST');
-    if(!r){const ps={};TEST_NAMES.forEach((n,i)=>ps['t'+i]={name:n,joined:i});await DB.set('rooms/TEST',{status:'lobby',created:Date.now(),host:'t0',dur:1,players:ps})}
+    if(!r){const ps={};TEST_NAMES.forEach((n,i)=>ps['t'+i]={name:n,joined:i});await DB.set('rooms/TEST',{status:'lobby',created:Date.now(),host:'t0',players:ps})}
     if(!localStorage.getItem('avalon_test_seat'))localStorage.setItem('avalon_test_seat','t0');
   }
   if(ROOM){
@@ -499,11 +519,6 @@ async function boot(){
       advance();
     });
   }else render();
-  setInterval(()=>{
-    if(!R||!R.g)return;
-    if(R.g.phase==='mission'){const t=$('#timer');const left=Math.max(0,Math.round((R.g.deadline-DB.now())/1000));if(t){t.textContent=`⏱ ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;t.style.color=left<=60?'#ff8a80':''}
-      if(DB.now()>R.g.deadline+1500)advance();}
-  },500);
 }
 function keepForm(fn){
   const sel=$('#brand');const v=sel?sel.value:null;const m=R&&R.g?R.g.m:null;
