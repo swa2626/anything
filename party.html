@@ -686,7 +686,8 @@ function pickLeveled(key,bank,lv,n){let out=[];for(const d of [0,-1,1,-2,2,-3,3,
 const BANKS={quiz:QB,life:LB,riddle:RB};
 
 /* ===================== 規則計算 ===================== */
-const PTS=[5,3,2]; // 第 1、2、3 名得分；其他有完成的人 1 分
+const PTS=[10,8,6,5,4,3,2]; // 第 1～7 名得分；其他有作答的人 1 分
+const PERFECT=2; // 題目全部答對再加 2 分
 function rankResults(parts,res){
   return parts.slice().sort((a,b)=>{const A=res[a],B=res[b];if(!A&&!B)return 0;if(!A)return 1;if(!B)return -1;if(B.score!==A.score)return B.score-A.score;return A.time-B.time});
 }
@@ -707,9 +708,11 @@ const players = S => Object.keys(members(S)).sort((a,b)=>members(S)[a].joined-me
 const nameOf = (S,p) => (members(S)[p]||{}).name||'？';
 const ageTxt = m => {const a=ageOf(m&&m.bd);return a==null?'':`（${a} 歲）`};
 const nameAge = (S,p) => esc(nameOf(S,p))+`<span class="mute">${ageTxt(members(S)[p])}</span>`;
-// 這一關的難度 = 年齡的基本難度 + 主持人手動調整 + 目前總分前三名再加 1 級（最高 5、最低 1）
+// 這一關的難度 = 年齡的基本難度 + 主持人手動調整 + 總分前三名加 1 級／最後三名減 1 級（最高 5、最低 1）
 function topThree(S){const mem=members(S);const sc=[...new Set(players(S).map(p=>mem[p].score||0))].filter(x=>x>0).sort((a,b)=>b-a).slice(0,3);return players(S).filter(p=>sc.includes(mem[p].score||0))}
-function levelOf(S,p,top){const m=members(S)[p]||{};const b=baseLv(ageOf(m.bd));const bump=(top||topThree(S)).includes(p)?1:0;return Math.max(1,Math.min(5,b+(m.adj||0)+bump))}
+// 總分最後三名（分數由低到高的三種分數）下一關簡單一級；還沒人得分前不算
+function bottomThree(S){const mem=members(S);const all=players(S).map(p=>mem[p].score||0);if(!all.some(x=>x>0))return [];const top=topThree(S);const sc=[...new Set(players(S).filter(p=>!top.includes(p)).map(p=>mem[p].score||0))].sort((a,b)=>a-b).slice(0,3);return players(S).filter(p=>!top.includes(p)&&sc.includes(mem[p].score||0))}
+function levelOf(S,p,top){const m=members(S)[p]||{};const b=baseLv(ageOf(m.bd));top=top||topThree(S);const bump=top.includes(p)?1:bottomThree(S).includes(p)?-1:0;return Math.max(1,Math.min(5,b+(m.adj||0)+bump))}
 const lvTag = lv => `<span class="lv" title="${LV_NAME[lv]}">${stars(lv)}</span>`;
 const curN = () => ((S&&S.meta&&S.meta.settings)||DEFAULTS).n;
 function leaderboard(S){const mem=members(S);return players(S).sort((a,b)=>(mem[b].score||0)-(mem[a].score||0)||mem[a].joined-mem[b].joined)}
@@ -774,7 +777,7 @@ function playerView(){
       if(ph==='intro'){gx.innerHTML=`<div class="card center"><div class="big">${gm.icon}</div><h2>第 ${M.round} 關：${gm.name}</h2><p>${gm.rule(G.n)}</p>${inGame?`<p>你這關的難度：${lvTag(obj(G.lv)[myPid]||4)} ${LV_NAME[obj(G.lv)[myPid]||4]}</p>`:''}${inGame?'<p class="mute">準備好，主持人按開始就會出現！</p>':'<p class="mute">你是剛加入的，下一個遊戲再一起玩，先幫大家加油 📣</p>'}</div>`;return}
       if(ph==='playing'){const r=obj(G.res)[myPid];gx.innerHTML=`<div class="card center">${r?`<h2>✅ 已完成</h2><p>${gm.fmt(r)}</p><p class="mute">等其他人⋯</p>`:'<h2>📣 大家正在玩</h2><p class="mute">下一個遊戲再一起玩</p>'}</div>`;return}
       const aw=obj(G.awards);const rank=G.ranking||[];
-      gx.innerHTML=`<div class="card"><h2 class="center">${gm.icon} ${gm.name} 結果</h2><table>${rank.map((p,i)=>`<tr style="${p===myPid?'background:#fff3e0':''}"><td>${i+1}</td><td>${esc(nameOf(S,p))}</td><td class="mute">${obj(G.res)[p]?gm.fmt(G.res[p])+(G.res[p].part?' ⏰':''):'未完成'}</td><td>${aw[p]?'<b style="color:var(--green)">+'+aw[p]+'</b>':''}</td></tr>`).join('')}</table></div>`;
+      gx.innerHTML=`<div class="card"><h2 class="center">${gm.icon} ${gm.name} 結果</h2><table>${rank.map((p,i)=>`<tr style="${p===myPid?'background:#fff3e0':''}"><td>${i+1}</td><td>${esc(nameOf(S,p))}</td><td class="mute">${obj(G.res)[p]?gm.fmt(G.res[p])+(G.res[p].part?' ⏰':''):'未完成'}</td><td>${aw[p]?'<b style="color:var(--green)">+'+aw[p]+'</b>'+(obj(G.perfect)[p]?' 🎯':''):''}</td></tr>`).join('')}</table></div>`;
     }};
   }
   return {key:'wait'+ph,shell:()=>top()+`<div class="card center"><h2>請稍候⋯</h2></div>`};
@@ -811,7 +814,7 @@ function hostView(){
   if(ph==='lobby'){
     const playerUrl=location.origin+location.pathname+'?room='+ROOM+(LOCAL?'&local=1':'');
     return {key:'lobby',shell:()=>head+`<h1>🎮 小遊戲派對</h1><div class="cols"><div class="card center"><h2>📱 手機掃描加入</h2><img id="qr" alt="QR" style="width:260px;height:260px;background:#eee;border-radius:12px" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(playerUrl)}"><p>或打開網址輸入房間代碼 <b class="code" style="font-size:28px">${ROOM}</b></p><p class="mute" style="word-break:break-all">${esc(playerUrl)}</p></div>
-      <div class="card"><h2>👨‍👩‍👧‍👦 成員 <span id="cnt"></span></h2><p class="mute">難度照年齡自動分：8 歲以下 ⭐、9～12 歲 ⭐⭐、13～15 歲 ⭐⭐⭐、16～69 歲 ⭐⭐⭐⭐、70 歲以上 ⭐⭐⭐。覺得不準可以按 − ＋ 調整。遊戲中，總分前三名下一關會再難一級。</p><div id="ml" style="max-height:340px;overflow:auto"></div>
+      <div class="card"><h2>👨‍👩‍👧‍👦 成員 <span id="cnt"></span></h2><p class="mute">難度照年齡自動分：8 歲以下 ⭐、9～12 歲 ⭐⭐、13～15 歲 ⭐⭐⭐、16～69 歲 ⭐⭐⭐⭐、70 歲以上 ⭐⭐⭐。覺得不準可以按 − ＋ 調整。遊戲中，總分前三名下一關會難一級、最後三名會簡單一級。</p><div id="ml" style="max-height:340px;overflow:auto"></div>
       <hr style="border:0;border-top:1px solid #eee"><h2>📝 每個遊戲出幾題</h2><p>${nSelect('nsel')}</p><p class="mute">快問快答、生活比一比、腦筋急轉彎、數一數、記憶數字、找不同會照這個題數出題。中途也可以改。</p>
       <h2>⏰ 每關時間上限</h2><p>${limSelect('lsel')}</p><p class="mute">時間一到就停，還沒做完的人照「當下答對幾題」算分。</p>
       <hr style="border:0;border-top:1px solid #eee"><h2>🤖 測試用</h2><div class="row" style="align-items:center"><span style="flex:0 0 auto">加入</span><input id="botn" type="number" min="1" max="30" value="8" style="flex:0 0 90px;text-align:center"><span style="flex:0 0 auto">個機器人</span><button class="btn small ghost" id="bots" style="flex:0 0 auto">＋ 加入</button></div><button class="btn small ghost" id="nobots">移除全部機器人</button></div></div>
@@ -828,7 +831,7 @@ function hostView(){
       <div class="cols"><div><div class="card"><div class="row" style="align-items:center"><div><b>每個遊戲出幾題：</b>${nSelect('nsel2')}</div><div><b>每關時間上限：</b>${limSelect('lsel2')}</div></div>
         <div class="row" style="align-items:center;margin-top:10px"><button class="btn gold" id="rnd" style="font-size:20px">🎲 隨機選一個</button><div style="flex:1.4"><button class="btn green" id="auto" style="font-size:20px">🤖 全自動隨機玩</button><div class="mute center">連續玩 <select id="autoN" style="font-size:16px">${AUTO_OPTIONS.map(x=>`<option value="${x}" ${x===5?'selected':''}>${x}</option>`).join('')}</select> 個遊戲，自動開始、自動換下一個</div></div></div></div>
         <div class="grid2">${GAME_IDS.map(g=>{const gm=GAMES[g];return `<button class="choice" data-g="${g}" style="text-align:left;${used[g]?'opacity:.55':''}"><span style="font-size:30px">${gm.icon}</span> ${gm.name}<div class="mute" style="font-weight:400">${gm.usesN?curN()+' 題':'限時／固定玩法'}${used[g]?' · 玩過了':''}</div></button>`}).join('')}</div></div>
-        <div class="card"><h2>🏆 目前總分</h2>${boardHTML(S,null,true)}<p class="mute">前三名下一關會自動難一級。</p><button class="btn" id="end" style="margin-top:12px">🏁 結束，公布總排名</button></div></div>`,
+        <div class="card"><h2>🏆 目前總分</h2>${boardHTML(S,null,true)}<p class="mute">前三名下一關自動難一級，最後三名自動簡單一級。</p><button class="btn" id="end" style="margin-top:12px">🏁 結束，公布總排名</button></div></div>`,
       bind:()=>{bindN('nsel2');bindLim('lsel2');$('#auto').onclick=()=>startAuto(+$('#autoN').value);document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>chooseGame(b.dataset.g));
         $('#rnd').onclick=()=>chooseGame(randomGame());
         $('#end').onclick=()=>{if(confirm('確定結束，公布總排名？'))DB.update(R('meta'),{phase:'final'})}}};
@@ -837,12 +840,12 @@ function hostView(){
     const gm=GAMES[G.type]||{};const parts=Object.keys(obj(G.parts));
     return {key:'g'+ph+G.seed,shell:()=>head+`<div id="gx"></div>`,patch:()=>{
       const gx=$('#gx');
-      if(ph==='intro'){gx.innerHTML=`<div class="card center"><div class="huge">${gm.icon}</div><h1 style="font-size:44px">第 ${M.round} 關：${gm.name}</h1><p style="font-size:24px">${gm.rule(G.n)}</p><p>參加：${parts.map(p=>esc(nameOf(S,p))+' '+lvTag(obj(G.lv)[p]||4)).join('、')}</p><p class="mute">第 1 名 +${PTS[0]} 分、第 2 名 +${PTS[1]} 分、第 3 名 +${PTS[2]} 分，其他有完成的人 +1 分</p>${autoOn()?`<p style="font-size:26px">🤖 全自動中：<b>${Math.max(0,Math.ceil((autoAt-DB.now())/1000))}</b> 秒後自動開始（還剩 ${S.meta.auto.left} 個遊戲）</p>`:''}<button class="btn green" id="gs" style="font-size:26px;padding:20px">▶️ ${autoOn()?'馬上開始':'開始遊戲'}</button><button class="btn small ghost" id="back">↩️ 換一個遊戲</button>${autoOn()?' <button class="btn small ghost" id="stopauto">⏸ 停止自動</button>':''}</div>`;$('#gs').onclick=startGame;if($('#stopauto'))$('#stopauto').onclick=stopAuto;$('#back').onclick=()=>DB.update(R(''),{'game':null,'meta/phase':'pick','meta/round':Math.max(0,(M.round||1)-1)});return}
+      if(ph==='intro'){gx.innerHTML=`<div class="card center"><div class="huge">${gm.icon}</div><h1 style="font-size:44px">第 ${M.round} 關：${gm.name}</h1><p style="font-size:24px">${gm.rule(G.n)}</p><p>參加：${parts.map(p=>esc(nameOf(S,p))+' '+lvTag(obj(G.lv)[p]||4)).join('、')}</p><p class="mute">先比答對幾題，一樣多再比誰快。第 1～7 名得 ${PTS.join('、')} 分，其他有作答的人 1 分${GAMES[G.type]&&GAMES[G.type].usesN?'；全部答對再加 '+PERFECT+' 分 🎯':''}</p>${autoOn()?`<p style="font-size:26px">🤖 全自動中：<b>${Math.max(0,Math.ceil((autoAt-DB.now())/1000))}</b> 秒後自動開始（還剩 ${S.meta.auto.left} 個遊戲）</p>`:''}<button class="btn green" id="gs" style="font-size:26px;padding:20px">▶️ ${autoOn()?'馬上開始':'開始遊戲'}</button><button class="btn small ghost" id="back">↩️ 換一個遊戲</button>${autoOn()?' <button class="btn small ghost" id="stopauto">⏸ 停止自動</button>':''}</div>`;$('#gs').onclick=startGame;if($('#stopauto'))$('#stopauto').onclick=stopAuto;$('#back').onclick=()=>DB.update(R(''),{'game':null,'meta/phase':'pick','meta/round':Math.max(0,(M.round||1)-1)});return}
       if(ph==='playing'){const done=parts.filter(p=>obj(G.res)[p]);const left=Math.max(0,Math.ceil((G.startAt-DB.now())/1000));const rem=Math.max(0,Math.ceil((G.endAt-DB.now())/1000));
         if(!$('#gstat')){gx.innerHTML=`<div class="card center"><div class="huge">${gm.icon}</div><h1 style="font-size:44px">${gm.name}</h1><div id="gstat"></div><button class="btn small ghost" id="gend">提早結束</button></div>`;$('#gend').onclick=()=>{if(confirm('還沒做完的人，照目前答對的題數算分。確定結束？'))finishGame(true)}}
         $('#gstat').innerHTML=`${left>0?`<div class="huge">${left}</div>`:`<h2 class="pulse">🎮 大家正在玩⋯</h2><p style="font-size:30px">⏰ 剩 <b>${rem}</b> 秒</p>`}<p style="font-size:26px">完成 ${done.length} / ${parts.length}</p><p>${parts.map(p=>`<span class="pill ${obj(G.res)[p]?'ok':''}">${esc(nameOf(S,p))}</span>`).join('')}</p>`;return}
       const aw=obj(G.awards);const rank=G.ranking||[];
-      gx.innerHTML=`<div class="cols"><div class="card"><h2 style="font-size:30px">${gm.icon} ${gm.name} 排名</h2><table>${rank.map((p,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${nameAge(S,p)}</td><td>${lvTag(obj(G.lv)[p]||4)}</td><td class="mute">${obj(G.res)[p]?gm.fmt(G.res[p])+(G.res[p].part?' ⏰':''):'未完成'}</td><td>${aw[p]?'<b style="color:var(--green)">+'+aw[p]+' 分</b>':''}</td></tr>`).join('')}</table></div>
+      gx.innerHTML=`<div class="cols"><div class="card"><h2 style="font-size:30px">${gm.icon} ${gm.name} 排名</h2><table>${rank.map((p,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${nameAge(S,p)}</td><td>${lvTag(obj(G.lv)[p]||4)}</td><td class="mute">${obj(G.res)[p]?gm.fmt(G.res[p])+(G.res[p].part?' ⏰':''):'未完成'}</td><td>${aw[p]?'<b style="color:var(--green)">+'+aw[p]+' 分</b>'+(obj(G.perfect)[p]?' 🎯':''):''}</td></tr>`).join('')}</table></div>
         <div class="card">${autoOn()?`<p class="center" style="font-size:22px;background:#e8f5e9;border-radius:12px;padding:8px">🤖 ${Math.max(0,Math.ceil((autoAt-DB.now())/1000))} 秒後${S.meta.auto.left>0?'自動下一個遊戲（還剩 '+S.meta.auto.left+' 個）':'公布總排名'}</p>`:''}<h2>🏆 目前總分</h2>${boardHTML(S)}<button class="btn green" id="nx" style="font-size:24px;margin-top:12px">${autoOn()?'馬上下一步 ➜':'下一個遊戲 ➜'}</button>${autoOn()?'<button class="btn small ghost" id="stopauto">⏸ 停止自動</button> ':''}<button class="btn small ghost" id="end">🏁 結束，公布總排名</button></div></div>`;if($('#stopauto'))$('#stopauto').onclick=stopAuto;
       $('#nx').onclick=()=>autoOn()?autoNext():DB.update(R(''),{'game':null,'meta/phase':'pick'});
       $('#end').onclick=()=>{if(confirm('確定結束，公布總排名？'))DB.update(R('meta'),{phase:'final',auto:null})};
@@ -879,7 +882,8 @@ async function finishGame(force){
     const res=Object.assign({},obj(G.res));const prog=obj(G.prog);parts.forEach(p=>{if(!res[p]&&prog[p])res[p]=prog[p]});
     const ranked=rankResults(parts,res);
     const awards=awardPoints(ranked,res);
-    const up={'game/res':res,'game/ranking':ranked,'game/awards':awards,'meta/phase':'gameResult'};
+    const perfect={};if(GAMES[G.type].usesN)parts.forEach(p=>{if(res[p]&&!res[p].part&&res[p].score>=G.n&&awards[p]!=null){awards[p]+=PERFECT;perfect[p]=true}});
+    const up={'game/res':res,'game/ranking':ranked,'game/awards':awards,'game/perfect':perfect,'meta/phase':'gameResult'};
     Object.keys(awards).forEach(p=>{if(members(S)[p])up['members/'+p+'/score']=(members(S)[p].score||0)+awards[p]});
     await DB.update(R(''),up);ding();
   }finally{finishing=false}
