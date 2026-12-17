@@ -709,15 +709,28 @@ const nameOf = (S,p) => (members(S)[p]||{}).name||'？';
 const ageTxt = m => {const a=ageOf(m&&m.bd);return a==null?'':`（${a} 歲）`};
 const nameAge = (S,p) => esc(nameOf(S,p))+`<span class="mute">${ageTxt(members(S)[p])}</span>`;
 // 這一關的難度 = 年齡的基本難度 + 主持人手動調整 + 總分前三名加 1 級／最後三名減 1 級（最高 5、最低 1）
-function topThree(S){const mem=members(S);const sc=[...new Set(players(S).map(p=>mem[p].score||0))].filter(x=>x>0).sort((a,b)=>b-a).slice(0,3);return players(S).filter(p=>sc.includes(mem[p].score||0))}
-// 總分最後三名（分數由低到高的三種分數）下一關簡單一級；還沒人得分前不算
-function bottomThree(S){const mem=members(S);const all=players(S).map(p=>mem[p].score||0);if(!all.some(x=>x>0))return [];const top=topThree(S);const sc=[...new Set(players(S).filter(p=>!top.includes(p)).map(p=>mem[p].score||0))].sort((a,b)=>a-b).slice(0,3);return players(S).filter(p=>!top.includes(p)&&sc.includes(mem[p].score||0))}
+// 總分排名：一定分得出名次。同分時依序比：①拿過幾次單關第一 ②總共答對幾題 ③答題總時間（越少越好）④最後才抽籤
+const TB_TXT=['','比單關第一次數','比總答對題數','比答題速度','抽籤決定'];
+function cmpTotal(a,b){const A=a.m,B=b.m;
+  if((B.score||0)!==(A.score||0))return [(B.score||0)-(A.score||0),0];
+  if((B.wins||0)!==(A.wins||0))return [(B.wins||0)-(A.wins||0),1];
+  if((B.correct||0)!==(A.correct||0))return [(B.correct||0)-(A.correct||0),2];
+  if((A.tsum||0)!==(B.tsum||0))return [(A.tsum||0)-(B.tsum||0),3];
+  return [(A.tb||0)-(B.tb||0)||A.joined-B.joined,4]}
+function leaderboard(S){const mem=members(S);return players(S).sort((a,b)=>cmpTotal({m:mem[a]},{m:mem[b]})[0])}
+const anyScore = S => players(S).some(p=>(members(S)[p].score||0)>0);
+function topThree(S){return anyScore(S)?leaderboard(S).slice(0,3):[]}
+// 總分最後三名下一關簡單一級；還沒人得分前不算
+function bottomThree(S){if(!anyScore(S))return [];const lb=leaderboard(S);return lb.slice(Math.max(3,lb.length-3))}
 function levelOf(S,p,top){const m=members(S)[p]||{};const b=baseLv(ageOf(m.bd));top=top||topThree(S);const bump=top.includes(p)?1:bottomThree(S).includes(p)?-1:0;return Math.max(1,Math.min(5,b+(m.adj||0)+bump))}
 const lvTag = lv => `<span class="lv" title="${LV_NAME[lv]}">${stars(lv)}</span>`;
 const curN = () => ((S&&S.meta&&S.meta.settings)||DEFAULTS).n;
-function leaderboard(S){const mem=members(S);return players(S).sort((a,b)=>(mem[b].score||0)-(mem[a].score||0)||mem[a].joined-mem[b].joined)}
-function boardHTML(S,hi,showLv){const mem=members(S);const lb=leaderboard(S);let place=0;const top=topThree(S);
-  return `<table>${lb.map((p,i)=>{if(i===0||(mem[lb[i-1]].score||0)!==(mem[p].score||0))place=i;return `<tr style="${p===hi?'background:#fff3e0':''}"><td>${['🥇','🥈','🥉'][place]||place+1}</td><td>${nameAge(S,p)}</td><td><b>${mem[p].score||0}</b> 分</td>${showLv?`<td class="mute" style="font-size:15px">下一關 ${lvTag(levelOf(S,p,top))}</td>`:''}</tr>`}).join('')}</table>`}
+function boardHTML(S,hi,showLv){const mem=members(S);const lb=leaderboard(S);const top=topThree(S);
+  return `<table>${lb.map((p,i)=>{let why='';
+      const tieUp=i>0&&(mem[lb[i-1]].score||0)===(mem[p].score||0);const tieDn=i<lb.length-1&&(mem[lb[i+1]].score||0)===(mem[p].score||0);
+      if(tieUp||tieDn){const k=tieDn?cmpTotal({m:mem[p]},{m:mem[lb[i+1]]})[1]:cmpTotal({m:mem[lb[i-1]]},{m:mem[p]})[1];why=`<div class="mute" style="font-size:12px">同分・${TB_TXT[k]}（第一 ${mem[p].wins||0} 次・答對 ${mem[p].correct||0} 題）</div>`}
+      return `<tr style="${p===hi?'background:#fff3e0':''}"><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${nameAge(S,p)}${why}</td><td><b>${mem[p].score||0}</b> 分</td>${showLv?`<td class="mute" style="font-size:15px">下一關 ${lvTag(levelOf(S,p,top))}</td>`:''}</tr>`}).join('')}</table>
+    <p class="mute" style="font-size:13px">同分時依序比：單關拿第一的次數 → 總共答對幾題 → 答題速度 → 抽籤</p>`}
 
 /* ===================== 狀態 & 畫面 ===================== */
 let S=null, curKey=null, myPid=null;
@@ -761,7 +774,7 @@ function playerView(){
       $('#go').onclick=async()=>{const n=$('#nm').value.trim();const bd=parseBd($('#bd').value.replace(/\D/g,''));if(!n)return toast('請輸入名字');const a=ageOf(bd);if(a==null)return toast('請輸入出生年月日，例如 19850620');if(a<0||a>120)return toast('生日好像怪怪的，再確認一下');
         const old=Object.keys(members(S)).find(p=>members(S)[p].name===n&&members(S)[p].bd===bd);
         if(old){localStorage.setItem('party_pid_'+ROOM,old);myPid=old;toast('歡迎回來！已找回你的分數');return render()}
-        const pid=genCode(4);await DB.set(R('members/'+pid),{name:n,bd,score:0,joined:DB.now()});localStorage.setItem('party_pid_'+ROOM,pid);myPid=pid;render()};
+        const pid=genCode(4);await DB.set(R('members/'+pid),{name:n,bd,score:0,tb:Math.random(),joined:DB.now()});localStorage.setItem('party_pid_'+ROOM,pid);myPid=pid;render()};
       $('#cdgo').onclick=()=>{const c=$('#cd').value.trim().toUpperCase();if(members(S)[c]){localStorage.setItem('party_pid_'+ROOM,c);myPid=c;render()}else toast('找不到這個代碼')};
     }}}
   const top=()=>`<div class="topbar"><span>👤 ${esc(me.name)}${ageTxt(me)} · 代碼 <span class="code">${myPid}</span></span><span>⭐ <b style="font-size:20px;color:var(--ink)">${me.score||0}</b> 分</span></div>`;
@@ -861,7 +874,7 @@ function hostView(){
 /* ---------- 主持人動作 ---------- */
 const BOT_NAMES=["阿公","阿嬤","大舅","小阿姨","表哥","表妹","堂弟","小姪子","姑姑","二伯"];
 async function addBots(n){const up={};const have=Object.values(members(S)).filter(m=>m.bot).length;for(let i=1;i<=n;i++){const pid='B'+genCode(3);const k=have+i;const y=1950+Math.floor(Math.random()*65);const bd=`${y}-${String(1+Math.floor(Math.random()*12)).padStart(2,'0')}-${String(1+Math.floor(Math.random()*28)).padStart(2,'0')}`;
-  up['members/'+pid]={name:'🤖'+BOT_NAMES[(k-1)%BOT_NAMES.length]+(k>BOT_NAMES.length?Math.ceil(k/BOT_NAMES.length):''),bd,score:0,bot:true,joined:DB.now()+i}}await DB.update(R(''),up)}
+  up['members/'+pid]={name:'🤖'+BOT_NAMES[(k-1)%BOT_NAMES.length]+(k>BOT_NAMES.length?Math.ceil(k/BOT_NAMES.length):''),bd,score:0,tb:Math.random(),bot:true,joined:DB.now()+i}}await DB.update(R(''),up)}
 function lvTable(S,ids){const mem=members(S);const top=topThree(S);return `<table>${ids.map(p=>{const m=mem[p];const lv=levelOf(S,p,top);return `<tr><td>${esc(m.name)} <span class="code mute" style="font-size:12px;letter-spacing:1px">${p}</span></td><td class="mute">${ageOf(m.bd)!=null?ageOf(m.bd)+' 歲':''}</td><td>${lvTag(lv)}${m.adj?`<span class="mute">（手動${m.adj>0?'+':''}${m.adj}）</span>`:''}</td><td style="white-space:nowrap"><button class="btn small ghost" data-adj="${p}" data-d="-1" ${lv<=1?'disabled':''}>−</button> <button class="btn small ghost" data-adj="${p}" data-d="1" ${lv>=5?'disabled':''}>＋</button></td></tr>`}).join('')}</table>`}
 function bindAdj(){document.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{const p=b.dataset.adj;const m=members(S)[p];if(!m)return;DB.set(R('members/'+p+'/adj'),Math.max(-4,Math.min(4,(m.adj||0)+(+b.dataset.d))))})}
 async function removeBots(){const up={};Object.keys(members(S)).filter(p=>members(S)[p].bot).forEach(p=>{up['members/'+p]=null});await DB.update(R(''),up)}
@@ -884,7 +897,9 @@ async function finishGame(force){
     const awards=awardPoints(ranked,res);
     const perfect={};if(GAMES[G.type].usesN)parts.forEach(p=>{if(res[p]&&!res[p].part&&res[p].score>=G.n&&awards[p]!=null){awards[p]+=PERFECT;perfect[p]=true}});
     const up={'game/res':res,'game/ranking':ranked,'game/awards':awards,'game/perfect':perfect,'meta/phase':'gameResult'};
-    Object.keys(awards).forEach(p=>{if(members(S)[p])up['members/'+p+'/score']=(members(S)[p].score||0)+awards[p]});
+    Object.keys(awards).forEach(p=>{const m=members(S)[p];if(!m)return;up['members/'+p+'/score']=(m.score||0)+awards[p];
+      if(p===ranked[0])up['members/'+p+'/wins']=(m.wins||0)+1;
+      if(G.type!=='reaction'&&G.type!=='timer'&&res[p]){up['members/'+p+'/correct']=(m.correct||0)+Math.max(0,res[p].score||0);up['members/'+p+'/tsum']=(m.tsum||0)+Math.max(0,res[p].time||0)}});
     await DB.update(R(''),up);ding();
   }finally{finishing=false}
 }
