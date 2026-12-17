@@ -694,6 +694,12 @@ function awardPoints(ranked,res){const out={};let place=0;ranked.forEach((p,i)=>
   // 成績完全一樣的人同名次
   if(i>0&&res[ranked[i-1]]&&res[ranked[i-1]].score===res[p].score&&res[ranked[i-1]].time===res[p].time){}else place=i;
   out[p]=PTS[place]!=null?PTS[place]:1});return out}
+// 生日：8 碼＝西元（19850620）；6～7 碼＝民國（740620、0740620、1050620）
+function parseBd(d){if(!d)return null;let y,m,dd;
+  if(d.length===8){y=+d.slice(0,4);m=+d.slice(4,6);dd=+d.slice(6)}
+  else if(d.length===6||d.length===7){y=+d.slice(0,d.length-4)+1911;m=+d.slice(-4,-2);dd=+d.slice(-2)}else return null;
+  const t=new Date(y,m-1,dd);if(t.getFullYear()!==y||t.getMonth()!==m-1||t.getDate()!==dd)return null;
+  return `${y}-${String(m).padStart(2,'0')}-${String(dd).padStart(2,'0')}`}
 function ageOf(bd){if(!bd)return null;const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(bd);if(!m)return null;const t=new Date(DB?DB.now():Date.now());
   let a=t.getFullYear()-(+m[1]);if(t.getMonth()+1<+m[2]||(t.getMonth()+1===+m[2]&&t.getDate()<+m[3]))a--;return a}
 const members = S => obj(S&&S.members);
@@ -741,14 +747,15 @@ function playerView(){
   const me=myInfo(); const M=S.meta||{}; const ph=M.phase;
   if(!me){return {key:'join',shell:()=>`<h1>🎮 小遊戲派對</h1><div class="card"><h2>報名加入</h2>
     <label class="mute">名字</label><input id="nm" maxlength="10" placeholder="例如：小史">
-    <label class="mute" style="display:block;margin-top:10px">出生年月日</label><input id="bd" type="date" min="1920-01-01" max="${new Date().toISOString().slice(0,10)}" value="">
+    <label class="mute" style="display:block;margin-top:10px">出生年月日（直接打數字就好）</label><input id="bd" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="例如 19850620 或 民國 740620">
     <p class="center" id="agep" style="min-height:24px;margin:8px 0"></p>
     <button class="btn green" id="go">加入</button>
     <hr style="border:0;border-top:1px solid #eee;margin:16px 0"><p class="mute">不小心退出了？用一樣的名字和生日再加入一次，就會自動找回分數。或輸入你的代碼：</p><div class="row"><input id="cd" placeholder="代碼" style="text-transform:uppercase"><button class="btn small ghost" id="cdgo">找回</button></div></div><p class="center mute">房間 <span class="code">${ROOM}</span></p>`,
     bind:()=>{
-      const upd=()=>{const a=ageOf($('#bd').value);$('#agep').textContent=a==null?'':(a<0||a>120?'生日好像怪怪的，再確認一下':`你今年 ${a} 歲 🎂`)};
+      const upd=()=>{const raw=$('#bd').value.replace(/\D/g,'');const bd=parseBd(raw);const a=ageOf(bd);
+        $('#agep').textContent=!raw?'':!bd?(raw.length>=6?'日期好像不對，再看一下（西元 8 碼，或民國 6～7 碼）':''):(a<0||a>120?'生日好像怪怪的，再確認一下':`${bd.replace(/-/g,' / ')}，你今年 ${a} 歲 🎂`)};
       $('#bd').oninput=upd;$('#bd').onchange=upd;
-      $('#go').onclick=async()=>{const n=$('#nm').value.trim();const bd=$('#bd').value;if(!n)return toast('請輸入名字');const a=ageOf(bd);if(a==null)return toast('請選出生年月日');if(a<0||a>120)return toast('生日好像怪怪的，再確認一下');
+      $('#go').onclick=async()=>{const n=$('#nm').value.trim();const bd=parseBd($('#bd').value.replace(/\D/g,''));if(!n)return toast('請輸入名字');const a=ageOf(bd);if(a==null)return toast('請輸入出生年月日，例如 19850620');if(a<0||a>120)return toast('生日好像怪怪的，再確認一下');
         const old=Object.keys(members(S)).find(p=>members(S)[p].name===n&&members(S)[p].bd===bd);
         if(old){localStorage.setItem('party_pid_'+ROOM,old);myPid=old;toast('歡迎回來！已找回你的分數');return render()}
         const pid=genCode(4);await DB.set(R('members/'+pid),{name:n,bd,score:0,joined:DB.now()});localStorage.setItem('party_pid_'+ROOM,pid);myPid=pid;render()};
