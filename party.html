@@ -50,6 +50,7 @@ body.host .log{font-size:22px}
 .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.keypad button{font-size:26px;padding:14px 0;border-radius:12px;border:0;background:#efebe9;font-weight:800}
 .lock{opacity:.35;pointer-events:none}
 .banner{background:#ffebee;border:2px solid var(--red);color:var(--red);padding:12px;border-radius:12px;margin:8px 0;font-size:15px}
+.lv{letter-spacing:-2px;font-size:.85em;white-space:nowrap}
 .code{font-family:ui-monospace,Menlo,monospace;font-weight:900;letter-spacing:3px}
 </style>
 </head>
@@ -305,6 +306,229 @@ const RIDDLE=[
 const STROOP=[["紅","#e53935"],["藍","#1e88e5"],["綠","#43a047"],["黃","#fdd835"]];
 const ODD=[["😀","😃"],["😄","😁"],["🍎","🍅"],["🐻","🐨"],["😐","😑"],["🙂","🙃"],["🐶","🐱"],["⭐","🌟"],["🍊","🍑"],["🐵","🙈"],["😺","😸"],["🌕","🌝"]];
 
+/* ===================== 分級題庫 ===================== */
+// 難度：1 幼幼（8 歲以下）2 小學（9～12 歲）3 國中（13～15 歲）4 大人 5 挑戰
+const LV_NAME=["","幼幼","小學","國中","大人","挑戰"];
+const stars = lv => '⭐'.repeat(lv);
+// 分類
+const CAT={F:"🎈 有趣",L:"🏠 生活",A:"👔 大人生活",G:"🌍 知識",C:"📖 國語",M:"🔢 數學",N:"🔬 自然",S:"🗺️ 社會",E:"🔤 英文",X:"📚 學科"};
+// 新題目：[難度, 分類, 題目, 正解, 錯1, 錯2, 錯3]
+const NEWQ=[
+// ---- 難度 1 幼幼 ----
+[1,"F","小狗怎麼叫？","汪汪","喵喵","哞哞","呱呱"],
+[1,"F","小貓怎麼叫？","喵喵","汪汪","咩咩","嘎嘎"],
+[1,"F","哪一種動物脖子最長？","長頸鹿","大象","獅子","猴子"],
+[1,"F","哪一種動物有長長的鼻子？","大象","老虎","熊貓","斑馬"],
+[1,"F","聖誕老公公坐什麼送禮物？","雪橇","飛機","公車","腳踏車"],
+[1,"F","哪一種動物身上有黑白條紋？","斑馬","長頸鹿","河馬","獅子"],
+[1,"F","哪一個是用來看時間的？","時鐘","鏡子","杯子","鉛筆"],
+[1,"N","哪一種動物在水裡游、用鰓呼吸？","魚","貓","雞","兔子"],
+[1,"N","香蕉熟了通常是什麼顏色？","黃色","藍色","紫色","黑色"],
+[1,"N","白天在天上發光、很亮的是？","太陽","月亮","星星","雲"],
+[1,"N","毛毛蟲長大會變成什麼？","蝴蝶","蜜蜂","蜻蜓","青蛙"],
+[1,"N","小蝌蚪長大會變成什麼？","青蛙","魚","烏龜","蛇"],
+[1,"N","冰塊放在太陽下會變成什麼？","水","石頭","糖","沙子"],
+[1,"N","哪一種動物會下蛋？","雞","狗","貓","牛"],
+[1,"N","彩虹裡「沒有」哪個顏色？","黑色","紅色","黃色","紫色"],
+[1,"M","1 + 1 = ?","2","3","1","11"],
+[1,"M","3 + 2 = ?","5","4","6","32"],
+[1,"M","5 − 2 = ?","3","2","7","4"],
+[1,"M","一隻手有幾根手指頭？","5 根","4 根","6 根","10 根"],
+[1,"M","三角形有幾個角？","3 個","4 個","2 個","5 個"],
+[1,"M","10 個蘋果吃掉 3 個，還剩幾個？","7 個","6 個","8 個","13 個"],
+[1,"M","哪一個數字最大？","9","6","3","1"],
+[1,"M","一雙筷子有幾根？","2 根","1 根","3 根","4 根"],
+[1,"M","正方形有幾個邊？","4 個","3 個","5 個","6 個"],
+[1,"L","刷牙要用什麼？","牙刷","梳子","湯匙","筷子"],
+[1,"L","紅綠燈亮什麼顏色要停下來？","紅燈","綠燈","藍燈","白燈"],
+[1,"L","一個星期有幾天？","7 天","5 天","6 天","10 天"],
+[1,"L","一年有幾個月？","12 個月","10 個月","7 個月","24 個月"],
+[1,"L","過馬路要走哪裡？","斑馬線","馬路中間","停車格","快車道"],
+[1,"L","生病了要去哪裡看？","醫院或診所","學校","超市","公園"],
+[1,"L","吃飯前要先做什麼？","洗手","睡覺","看電視","穿鞋子"],
+[1,"C","「大」的相反是？","小","高","多","長"],
+[1,"C","「上」的相反是？","下","左","前","中"],
+[1,"C","「開心」的相反是？","難過","生氣","害怕","好吃"],
+[1,"E","英文 apple 是什麼？","蘋果","香蕉","橘子","西瓜"],
+[1,"E","英文 cat 是什麼動物？","貓","狗","豬","鳥"],
+[1,"E","英文 one 是數字幾？","1","2","3","10"],
+[1,"E","英文 red 是什麼顏色？","紅色","藍色","綠色","黃色"],
+[1,"S","總統府在哪個城市？","台北","台南","高雄","台中"],
+[1,"S","台灣的四周圍是什麼？","海","沙漠","大草原","冰山"],
+// ---- 難度 2 小學 ----
+[2,"M","7 × 8 = ?","56","54","48","64"],
+[2,"M","9 × 6 = ?","54","56","45","63"],
+[2,"M","100 − 37 = ?","63","73","67","53"],
+[2,"M","72 ÷ 8 = ?","9","8","7","6"],
+[2,"M","1 公尺等於幾公分？","100 公分","10 公分","1000 公分","60 公分"],
+[2,"M","1 小時有幾分鐘？","60 分鐘","100 分鐘","30 分鐘","24 分鐘"],
+[2,"M","一天有幾小時？","24 小時","12 小時","60 小時","48 小時"],
+[2,"M","二分之一用小數寫是？","0.5","0.2","1.2","0.12"],
+[2,"M","長 6 公分、寬 4 公分的長方形，周長是？","20 公分","24 公分","10 公分","16 公分"],
+[2,"N","地球繞太陽一圈大約要多久？","一年","一天","一個月","一星期"],
+[2,"N","地球自己轉一圈大約要多久？","一天","一年","一小時","一個月"],
+[2,"N","水在攝氏幾度會結冰？","0 度","100 度","10 度","−10 度"],
+[2,"N","水在平地大約攝氏幾度會沸騰？","100 度","50 度","80 度","200 度"],
+[2,"N","昆蟲有幾隻腳？","6 隻","8 隻","4 隻","10 隻"],
+[2,"N","蜘蛛有幾隻腳？","8 隻","6 隻","4 隻","10 隻"],
+[2,"N","人呼吸時，身體最需要吸進哪一種氣體？","氧氣","二氧化碳","氮氣","氫氣"],
+[2,"N","月亮看起來會亮是因為？","反射太陽光","自己會發光","有很多燈","星星照的"],
+[2,"N","磁鐵可以吸住哪一種東西？","鐵釘","塑膠尺","木頭","橡皮擦"],
+[2,"N","鯨魚是哪一類動物？","哺乳類","魚類","爬蟲類","兩生類"],
+[2,"S","台灣最長的河流是？","濁水溪","淡水河","曾文溪","高屏溪"],
+[2,"S","萬里長城在哪個國家？","中國","日本","韓國","印度"],
+[2,"S","最有名的金字塔在哪個國家？","埃及","法國","巴西","澳洲"],
+[2,"S","袋鼠的故鄉是哪個國家？","澳洲","美國","南非","日本"],
+[2,"C","「一石二鳥」是什麼意思？","做一件事得到兩個好處","用石頭打鳥","兩隻鳥站在石頭上","很殘忍"],
+[2,"C","「畫蛇添足」是說？","多做了不必要的事","畫畫很厲害","蛇有腳","做事很細心"],
+[2,"C","「守株待兔」比喻？","不努力只想靠運氣","很會抓兔子","很有耐心","照顧動物"],
+[2,"C","「明」這個字是哪兩個字組成的？","日 和 月","目 和 月","日 和 用","白 和 月"],
+[2,"C","「森」字裡面有幾個「木」？","3 個","2 個","4 個","1 個"],
+[2,"E","英文 Monday 是星期幾？","星期一","星期日","星期三","星期五"],
+[2,"E","英文 teacher 是什麼意思？","老師","學生","醫生","警察"],
+[2,"E","英文 water 是什麼意思？","水","火","風","土"],
+[2,"E","「謝謝」的英文是？","Thank you","Sorry","Hello","Goodbye"],
+[2,"E","英文 elephant 是什麼動物？","大象","老鷹","螞蟻","企鵝"],
+[2,"F","哪一種水果外殼有很多刺、味道很重？","榴槤","香蕉","蘋果","葡萄"],
+[2,"F","哆啦A夢最怕什麼動物？","老鼠","貓","狗","蟑螂"],
+[2,"F","《西遊記》裡會七十二變的是？","孫悟空","豬八戒","沙悟淨","唐三藏"],
+[2,"L","過年發的紅包通常是什麼顏色？","紅色","白色","黑色","藍色"],
+[2,"L","端午節習慣吃什麼？","粽子","月餅","湯圓","雞蛋糕"],
+[2,"L","打 119 是找誰？","消防車和救護車","警察","計程車","外送"],
+[2,"L","打 110 是找誰？","警察","消防隊","醫院","學校"],
+// ---- 難度 3 國中 ----
+[3,"M","−3 + 8 = ?","5","−5","11","−11"],
+[3,"M","(−4) × (−5) = ?","20","−20","9","−9"],
+[3,"M","2x + 3 = 11，x = ?","4","7","5","3"],
+[3,"M","半徑 3 的圓，面積是多少？","9π","6π","3π","12π"],
+[3,"M","直角三角形兩股是 3 和 4，斜邊是？","5","6","7","12"],
+[3,"M","1、1、2、3、5、8，下一個數字是？","13","11","12","16"],
+[3,"M","0.25 等於幾分之幾？","1/4","1/2","1/25","2/5"],
+[3,"N","光合作用會放出哪一種氣體？","氧氣","二氧化碳","氮氣","氫氣"],
+[3,"N","血液是紅色的，主要因為含有？","血紅素","葉綠素","維生素","膽汁"],
+[3,"N","「牛頓」這個單位是用來量什麼？","力","溫度","長度","時間"],
+[3,"N","電流的單位是？","安培","伏特","歐姆","瓦特"],
+[3,"N","彩虹是陽光經過什麼產生的？","小水滴折射","雲的影子","灰塵反射","月亮的光"],
+[3,"N","DNA 的形狀像什麼？","雙股螺旋","圓圈","正方形","直線"],
+[3,"N","空氣中含量最多的氣體是？","氮氣","氧氣","二氧化碳","氫氣"],
+[3,"S","日本統治台灣大約多少年？","50 年","10 年","100 年","200 年"],
+[3,"S","統一六國、建立秦朝的是？","秦始皇","漢武帝","唐太宗","劉邦"],
+[3,"S","世界上面積最大的國家是？","俄羅斯","中國","美國","加拿大"],
+[3,"S","世界最長的河流，一般認為是？","尼羅河","亞馬遜河","長江","密西西比河"],
+[3,"S","地圖上南北方向的線叫做？","經線","緯線","赤道","回歸線"],
+[3,"C","「三人行，必有我師焉」是誰說的？","孔子","孟子","老子","李白"],
+[3,"C","「春眠不覺曉」的下一句是？","處處聞啼鳥","夜來風雨聲","花落知多少","低頭思故鄉"],
+[3,"C","「舉頭望明月」的下一句是？","低頭思故鄉","疑是地上霜","處處聞啼鳥","千里共嬋娟"],
+[3,"C","「破釜沉舟」的意思是？","下定決心不留退路","把鍋子打破","去海邊玩","做事很粗心"],
+[3,"C","「亡羊補牢」的意思是？","出了問題趕快補救","養很多羊","羊跑掉就算了","蓋新的房子"],
+[3,"E","英文 yesterday 是什麼意思？","昨天","今天","明天","後天"],
+[3,"E","「圖書館」的英文是？","library","laboratory","bookstore","classroom"],
+[3,"E","英文 beautiful 的意思是？","美麗的","很大的","很快的","很吵的"],
+[3,"E","go 的過去式是？","went","goed","gone","going"],
+[3,"F","撲克牌裡的 K 代表什麼？","國王","皇后","騎士","小丑"],
+[3,"F","世界上最大的動物是？","藍鯨","非洲象","大白鯊","長頸鹿"],
+[3,"F","哪一種鳥不會飛？","鴕鳥","老鷹","鴿子","麻雀"],
+[3,"F","3×3 魔術方塊每一面有幾個小格子？","9 個","6 個","12 個","16 個"],
+[3,"L","「Wi-Fi」是什麼？","無線網路","手機電池","電腦螢幕","印表機"],
+// ---- 難度 4 大人 ----
+[4,"G","成年人全身大約有幾塊骨頭？","206 塊","106 塊","306 塊","156 塊"],
+[4,"G","太陽光照到地球大約要多久？","約 8 分鐘","約 8 秒","約 8 小時","約 8 天"],
+[4,"G","聯合國總部在哪個城市？","紐約","日內瓦","巴黎","倫敦"],
+[4,"G","《蒙娜麗莎》是誰畫的？","達文西","梵谷","畢卡索","米開朗基羅"],
+[4,"G","名畫《向日葵》系列是誰畫的？","梵谷","莫內","達文西","畢卡索"],
+[4,"G","奧運五環代表什麼？","五大洲","五個國家","五種運動","五個城市"],
+[4,"G","「相對論」是誰提出的？","愛因斯坦","牛頓","伽利略","霍金"],
+[4,"G","哪位作曲家耳朵聽不見後，還寫出《第九號交響曲》？","貝多芬","莫札特","巴哈","蕭邦"],
+[4,"N","人體最小的骨頭在哪裡？","耳朵裡","手指","腳趾","鼻子"],
+[4,"N","鑽石是由哪種元素組成的？","碳","矽","鐵","鈣"],
+[4,"N","金的元素符號是？","Au","Ag","Go","Gd"],
+[4,"N","缺乏維生素 C 容易得什麼病？","壞血病","夜盲症","腳氣病","佝僂病"],
+[4,"N","缺乏維生素 A 容易得什麼？","夜盲症","壞血病","腳氣病","蛀牙"],
+[4,"M","200 的 15% 是多少？","30","15","20","45"],
+[4,"M","先打 8 折再打 5 折，等於打幾折？","4 折","3 折","1.3 折","6.5 折"],
+[4,"M","1 加到 100 是多少？","5050","5000","10100","4950"],
+[4,"M","丟一顆骰子，丟出 6 的機率是？","1/6","1/3","1/2","1/12"],
+[4,"M","3 點整時，時針和分針夾角幾度？","90 度","60 度","120 度","45 度"],
+[4,"S","台灣面積最大的縣市是？","花蓮縣","台東縣","南投縣","屏東縣"],
+[4,"S","台灣人口最多的直轄市是？","新北市","台北市","台中市","高雄市"],
+[4,"S","第一次世界大戰開始於哪一年？","1914 年","1939 年","1900 年","1945 年"],
+[4,"S","第二次世界大戰在哪一年結束？","1945 年","1918 年","1949 年","1950 年"],
+[4,"C","「不惑之年」是指幾歲？","40 歲","30 歲","50 歲","60 歲"],
+[4,"C","「而立之年」是指幾歲？","30 歲","20 歲","40 歲","50 歲"],
+[4,"C","《紅樓夢》的作者是？","曹雪芹","吳承恩","施耐庵","羅貫中"],
+[4,"C","《三國演義》的作者是？","羅貫中","曹雪芹","施耐庵","吳承恩"],
+[4,"E","英文 receipt 是什麼意思？","收據","食譜","接待","退款"],
+[4,"E","英文 insurance 是什麼意思？","保險","投資","利息","發票"],
+[4,"E","英文縮寫 ASAP 是什麼意思？","越快越好","沒問題","請回覆","下班了"],
+[4,"F","國旗是白底中間一個紅色圓形的是哪國？","日本","韓國","中國","新加坡"],
+[4,"F","西洋棋裡只能斜著走的是哪一顆？","主教（象）","城堡（車）","騎士（馬）","國王"],
+[4,"F","NBA 一場正規比賽分成幾節？","4 節","2 節","3 節","5 節"],
+[4,"F","棒球比賽正規是幾局？","9 局","7 局","11 局","5 局"],
+[4,"L","「複利」的意思是？","利息也會再生利息","只算本金的利息","沒有利息","銀行手續費"],
+[4,"L","勞退新制，老闆每月至少要提繳薪水的幾 %？","6%","3%","10%","12%"],
+// ---- 難度 5 挑戰 ----
+[5,"M","2 的 10 次方是多少？","1024","1000","512","2048"],
+[5,"M","17 × 23 = ?","391","381","401","371"],
+[5,"M","正六邊形的內角和是幾度？","720 度","540 度","360 度","900 度"],
+[5,"M","下面哪一個是質數？","97","91","87","93"],
+[5,"M","1/3 + 1/6 = ?","1/2","2/9","1/9","2/3"],
+[5,"M","從 5 個人裡選 2 個人當代表，有幾種選法？","10 種","20 種","25 種","5 種"],
+[5,"M","1/8 等於多少 %？","12.5%","8%","18%","1.25%"],
+[5,"N","聲音在空氣中每秒大約跑多遠？","約 340 公尺","約 34 公尺","約 3400 公尺","約 30 萬公里"],
+[5,"N","光每秒大約跑多遠？","約 30 萬公里","約 3 萬公里","約 300 公里","約 340 公尺"],
+[5,"N","元素週期表第 1 號元素是？","氫","氦","氧","碳"],
+[5,"N","人體裡（以重量算）最多的元素是？","氧","碳","氫","氮"],
+[5,"N","細胞裡被叫做「發電廠」的是？","粒線體","核糖體","高基氏體","葉綠體"],
+[5,"N","O 型血的紅血球上有哪種抗原？","A、B 都沒有","A 和 B 都有","只有 A","只有 B"],
+[5,"S","美國《獨立宣言》在哪一年發表？","1776 年","1789 年","1812 年","1865 年"],
+[5,"S","法國大革命開始於哪一年？","1789 年","1689 年","1889 年","1776 年"],
+[5,"S","世界上最深的海溝是？","馬里亞納海溝","東加海溝","日本海溝","波多黎各海溝"],
+[5,"S","世界上面積最小的國家是？","梵蒂岡","摩納哥","新加坡","列支敦斯登"],
+[5,"S","清朝時推動台灣第一條鐵路的是？","劉銘傳","沈葆楨","丘逢甲","鄭成功"],
+[5,"C","「青出於藍」出自哪一位思想家？","荀子","孟子","孔子","莊子"],
+[5,"C","「先天下之憂而憂」出自哪篇文章？","岳陽樓記","出師表","桃花源記","醉翁亭記"],
+[5,"C","「醉翁之意不在酒」是誰寫的？","歐陽脩","蘇軾","范仲淹","王安石"],
+[5,"C","「但願人長久，千里共嬋娟」是誰的詞？","蘇軾","李白","李清照","辛棄疾"],
+[5,"E","英文 procrastinate 是什麼意思？","拖延","慶祝","抱怨","保護"],
+[5,"E","英文 ambiguous 是什麼意思？","模稜兩可的","有野心的","生氣的","古老的"],
+[5,"E","英文 grateful 是什麼意思？","感激的","很棒的","生氣的","偉大的"],
+[5,"F","《哈利波特》的作者是？","J.K. 羅琳","托爾金","C.S. 路易斯","羅德．達爾"],
+[5,"F","西洋棋一開始每一方有幾顆棋子？","16 顆","12 顆","20 顆","32 顆"],
+[5,"F","哪一個國家拿過最多次世界盃足球冠軍？","巴西","德國","阿根廷","義大利"],
+[5,"L","理財的「72 法則」是用來估算什麼？","錢翻倍大約要幾年","退休要存多少","房貸利息","保險理賠"]
+];
+// 原本的題目也放進來：生活題→3、學生題→3、大人題→4
+const QB=QUIZ.map(r=>[r[0]==='A'?4:3,r[0]==='K'?'X':r[0]==='A'?'A':'L'].concat(r.slice(1))).concat(NEWQ);
+
+// 生活比一比：[難度, 題目, 正解, 另一個]
+const LIFE_NEW=[
+[1,"哪個比較大？","大象","螞蟻"],[1,"哪個比較重？","一顆西瓜","一顆葡萄"],[1,"哪個比較高？","長頸鹿","小狗"],
+[1,"哪個比較冰？","冰淇淋","熱湯"],[1,"哪個跑得比較快？","汽車","烏龜"],[1,"哪個比較多？","10 顆糖","3 顆糖"],
+[1,"哪個比較長？","火車","腳踏車"],[1,"哪個比較小？","螞蟻","小貓"],[1,"哪個會飛？","小鳥","小狗"],[1,"哪個比較亮？","太陽","蠟燭"],
+[1,"哪個比較大？","籃球","彈珠"],[1,"哪個有比較多腳？","小狗","小雞"],
+[2,"哪個比較重？","1 公斤","500 公克"],[2,"哪個比較長？","1 公尺","50 公分"],[2,"哪個時間比較長？","1 小時","50 分鐘"],
+[2,"哪個比較大？","0.5","0.05"],[2,"哪個比較多？","一打","10 個"],[2,"哪個比較快？","飛機","高鐵"],
+[2,"哪個比較高？","台北 101","10 層樓的公寓"],[2,"哪個比較多腳？","蜘蛛","螞蟻"],[2,"哪個比較冷？","北極","台灣的冬天"],
+[2,"哪個比較大？","7 × 7","6 × 8"],[2,"哪個天數比較多？","一年","300 天"],[2,"哪個比較長？","一個月","3 個星期"]
+];
+const LIFE_HARD=[4,6,7,8,9,25,27,32,38,40]; // 原題目裡比較難的（大人級）
+const LB=LIFE.map((r,i)=>[LIFE_HARD.includes(i)?4:3].concat(r)).concat(LIFE_NEW);
+// 腦筋急轉彎：原本的都是 2 級，另外加一些燒腦的 4 級
+const RIDDLE_HARD=[
+["從 1 樓走到 3 樓要 6 秒，同樣速度走到 6 樓要幾秒？","15 秒","12 秒","18 秒","10 秒"],
+["桌上有 3 顆蘋果，你拿走 2 顆，你有幾顆？","2 顆","1 顆","3 顆","0 顆"],
+["一條直直的繩子剪 3 刀（不能折），會變成幾段？","4 段","3 段","6 段","8 段"],
+["用 8 個 8 加起來等於 1000，是哪一個？","888+88+8+8+8","88+88+88+88+8+8+8+8","888+8+8+8+8+8+8","8888−888"],
+["一天裡時針和分針會重疊幾次？","22 次","24 次","12 次","23 次"],
+["籃子有 5 顆蛋，分給 5 個人每人 1 顆，籃子裡還留 1 顆，怎麼做到？","最後一人連籃子一起拿走","打破一顆","有人不吃","變魔術"],
+["同一年裡，哪兩個相連的月份都有 31 天？","七月和八月","一月和二月","十一月和十二月","五月和六月"],
+["爸爸的爸爸的兒子，可能是你的誰？","爸爸或叔伯","爺爺","哥哥","表哥"]
+];
+const RB=RIDDLE.map(r=>[2].concat(r)).concat(RIDDLE_HARD.map(r=>[4].concat(r)));
+
+// 依年齡決定基本難度
+function baseLv(age){if(age==null)return 4;if(age<=8)return 1;if(age<=12)return 2;if(age<=15)return 3;if(age>=70)return 3;return 4}
+
 /* ===================== 小遊戲 ===================== */
 // 每個遊戲：gen(seed)→資料、play(el,data,deadline,done)、bot(r)、fmt(res)
 function choicesHTML(list){return list.map((c,i)=>`<button class="choice" data-i="${i}">${esc(c)}</button>`).join('')}
@@ -347,42 +571,47 @@ function randIdx(len,n,r){return shuffle(r,[...Array(len).keys()]).slice(0,n)}
 function mcqItems(bank,r,n){return shuffle(r,bank).slice(0,n).map(row=>{const opts=shuffle(r,row.slice(1));return {q:esc(row[0]),c:opts,a:opts.indexOf(row[1])}})}
 const fmtCorrect = res => `答對 ${res.score} 題 · ${(res.time/1000).toFixed(1)} 秒`;
 const botCorrect = (tmin,tmax)=> (r,n) => ({score:rint(r,Math.floor(n*0.3),n),time:rint(r,tmin*n*1000,tmax*n*1000)});
+// 反應力、心中計時這種不能換題目的遊戲，用「讓分」：難度越低，成績打越多折
+const HANDI=[1,.6,.75,.9,1,1.1];
+const STROOP6=STROOP.concat([["紫","#8e24aa"],["橘","#fb8c00"]]);
+const ODD_EASY=[["🐶","🐱"],["🍎","🍌"],["⭐","🌙"],["🚗","🚲"],["🐟","🐸"],["🌸","🍀"],["⚽","🏀"],["🐰","🐻"]];
 
-// 每個遊戲：rule(n)、dur(n)（秒）、gen(seed,G)、play(el,data,deadline,done)、bot(r,n)、fmt(res)
-// usesN=true 的遊戲會照主持人設定的「題數」出題；其他是限時或固定次數的玩法
+// 每個遊戲：rule(n)、dur(n)（秒）、gen(seed,G,lv)、play(el,data,deadline,done)、bot(r,n)、fmt(res)
+// usesN=true 的遊戲會照主持人設定的「題數」出題；lv = 這位玩家這一關的難度（1～5）
 const GAMES={
- quiz:{name:"常識快問快答",icon:"🧠",usesN:true,rule:n=>`${n} 題四選一：生活題、學生題、大人題混著出，答對越多、越快越好！`,dur:n=>Math.max(30,n*10),
-  gen:(s,G)=>{const r=mulberry32(s);const ids=(G&&G.qs)||randIdx(QUIZ.length,G.n,r);return {items:ids.map(i=>qItem(QUIZ[i].slice(1),r,QCAT[QUIZ[i][0]]))}},
+ quiz:{name:"常識快問快答",icon:"🧠",usesN:true,bank:'quiz',rule:n=>`${n} 題四選一：有趣、生活、知識、國語、數學、自然、社會、英文都會出，答對越多、越快越好！`,dur:n=>Math.max(30,n*10),
+  gen:(s,G,lv)=>{const r=mulberry32(s);const ids=obj(G.qs)[lv]||[];return {items:ids.map(i=>qItem(QB[i].slice(2),r,CAT[QB[i][1]]))}},
   play:(el,d,dl,done)=>sequentialPlay(el,d.items,dl,done),bot:botCorrect(3,8),fmt:fmtCorrect},
- life:{name:"生活比一比",icon:"🛒",usesN:true,rule:n=>`二選一，選出正確的那一個！共 ${n} 題，答對多又快的贏。`,dur:n=>Math.max(25,n*6+10),
-  gen:(s,G)=>{const r=mulberry32(s);const ids=(G&&G.qs)||randIdx(LIFE.length,G.n,r);return {items:ids.map(i=>LIFE[i]).map(row=>{const sw=r()<.5;return {q:esc(row[0]),c:sw?[row[2],row[1]]:[row[1],row[2]],a:sw?1:0}})}},
+ life:{name:"生活比一比",icon:"🛒",usesN:true,bank:'life',rule:n=>`二選一，選出正確的那一個！共 ${n} 題，答對多又快的贏。`,dur:n=>Math.max(25,n*6+10),
+  gen:(s,G,lv)=>{const r=mulberry32(s);const ids=obj(G.qs)[lv]||[];return {items:ids.map(i=>LB[i]).map(row=>{const sw=r()<.5;return {q:esc(row[1]),c:sw?[row[3],row[2]]:[row[2],row[3]],a:sw?1:0}})}},
   play:(el,d,dl,done)=>sequentialPlay(el,d.items,dl,done,{pause:500}),bot:botCorrect(2,5),fmt:fmtCorrect},
- riddle:{name:"腦筋急轉彎",icon:"🤪",usesN:true,rule:n=>`${n} 題腦筋急轉彎四選一，答對多又快的贏！`,dur:n=>Math.max(30,n*10),
-  gen:(s,G)=>{const r=mulberry32(s);const ids=(G&&G.qs)||randIdx(RIDDLE.length,G.n,r);return {items:ids.map(i=>qItem(RIDDLE[i],r))}},
+ riddle:{name:"腦筋急轉彎",icon:"🤪",usesN:true,bank:'riddle',rule:n=>`${n} 題腦筋急轉彎四選一，答對多又快的贏！`,dur:n=>Math.max(30,n*10),
+  gen:(s,G,lv)=>{const r=mulberry32(s);const ids=obj(G.qs)[lv]||[];return {items:ids.map(i=>qItem(RB[i].slice(1),r))}},
   play:(el,d,dl,done)=>sequentialPlay(el,d.items,dl,done,{pause:900}),bot:botCorrect(3,8),fmt:fmtCorrect},
- count:{name:"數一數",icon:"🍎",usesN:true,rule:n=>`畫面只出現 3 秒，記住有幾個指定的圖案！共 ${n} 題。`,dur:n=>n*11+5,
-  gen:(s,G)=>{const r=mulberry32(s);const sets=[["🍎","🍊","🍌","🍇"],["🐶","🐱","🐰","🐻"],["⭐","🌙","☁️","⚡"],["🎁","🎄","🔔","🧦"],["🚗","🚌","🚲","✈️"],["⚽","🏀","🎾","⚾"]];
+ count:{name:"數一數",icon:"🍎",usesN:true,rule:n=>`畫面只出現一下下，記住有幾個指定的圖案！共 ${n} 題。（難度越高，看的時間越短、圖案越多）`,dur:n=>n*13+5,
+  gen:(s,G,lv)=>{const r=mulberry32(s);const sets=[["🍎","🍊","🍌","🍇"],["🐶","🐱","🐰","🐻"],["⭐","🌙","☁️","⚡"],["🎁","🎄","🔔","🧦"],["🚗","🚌","🚲","✈️"],["⚽","🏀","🎾","⚾"]];
+    const show=[0,5000,4000,3000,2500,2000][lv],tg=[[0,0],[2,6],[4,9],[5,11],[7,13],[9,15]][lv],ot=[[0,0],[3,6],[5,10],[8,14],[10,16],[12,18]][lv],kinds=lv<=1?2:lv===2?3:4;
     let order=[];while(order.length<G.n)order=order.concat(shuffle(r,sets));
-    return {rounds:order.slice(0,G.n).map(set0=>{const set=shuffle(r,set0);const target=set[0];const n=rint(r,5,11);const others=rint(r,8,14);const items=shuffle(r,Array(n).fill(target).concat(Array.from({length:others},()=>pick(r,set.slice(1)))));const opts=shuffle(r,[n,n-1,n+1,n+pick(r,[2,-2])]);return {target,n,items,opts}})}},
+    return {show,rounds:order.slice(0,G.n).map(set0=>{const set=shuffle(r,set0).slice(0,kinds);const target=set[0];const n=rint(r,tg[0],tg[1]);const others=rint(r,ot[0],ot[1]);const items=shuffle(r,Array(n).fill(target).concat(Array.from({length:others},()=>pick(r,set.slice(1)))));const opts=shuffle(r,[n,n-1,n+1,n+pick(r,[2,-2])].map(x=>Math.max(0,x)).filter((x,i,a)=>a.indexOf(x)===i));while(opts.length<4)opts.push(n+opts.length+1);return {target,n,items,opts}})}},
   play:(el,d,dl,done)=>{let i=0,score=0;const t0=performance.now();const N=d.rounds.length;
     function show(){if(i>=N||DB.now()>=dl)return done({score,time:Math.round(performance.now()-t0)});
       const R=d.rounds[i];PROG={score,time:performance.now()-t0};el.innerHTML=`<div class="gamebar"><span>第 ${i+1} / ${N} 題</span><span>答對 ${score}</span></div><div class="qtext">記住有幾個 ${R.target}</div><div style="font-size:34px;line-height:1.5;text-align:center;letter-spacing:4px">${R.items.join('')}</div>`;
       setTimeout(()=>{el.innerHTML=`<div class="gamebar"><span>第 ${i+1} / ${N} 題</span><span>答對 ${score}</span></div><div class="qtext">剛剛有幾個 ${R.target}？</div><div class="grid2">${choicesHTML(R.opts.map(x=>x+' 個'))}</div>`;
-        el.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{if(R.opts[+b.dataset.i]===R.n){score++;ding();b.style.background='#c8e6c9'}else{beep();b.style.background='#ffcdd2'}el.querySelectorAll('.choice').forEach(x=>x.disabled=true);i++;setTimeout(show,700)})},3000)}
+        el.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{if(R.opts[+b.dataset.i]===R.n){score++;ding();b.style.background='#c8e6c9'}else{beep();b.style.background='#ffcdd2'}el.querySelectorAll('.choice').forEach(x=>x.disabled=true);i++;setTimeout(show,700)})},d.show)}
     show()},
   bot:botCorrect(5,10),fmt:fmtCorrect},
- memory:{name:"記憶數字",icon:"🔢",usesN:true,rule:n=>`數字只出現一下下，記起來再輸入！共 ${n} 題，越來越長。`,dur:n=>n*13+5,
-  gen:(s,G)=>{const r=mulberry32(s);return {seqs:Array.from({length:G.n},(_,i)=>Math.min(4+i,9)).map(n=>Array.from({length:n},()=>rint(r,0,9)).join(''))}},
+ memory:{name:"記憶數字",icon:"🔢",usesN:true,rule:n=>`數字只出現一下下，記起來再輸入！共 ${n} 題，越來越長。（難度越高，數字越長）`,dur:n=>n*14+5,
+  gen:(s,G,lv)=>{const r=mulberry32(s);const st=[0,3,4,5,5,6][lv],mx=[0,6,7,8,9,10][lv];return {per:[0,500,420,350,320,280][lv],seqs:Array.from({length:G.n},(_,i)=>Math.min(st+i,mx)).map(n=>Array.from({length:n},()=>rint(r,0,9)).join(''))}},
   play:(el,d,dl,done)=>{let i=0,score=0;const t0=performance.now();const N=d.seqs.length;
     function show(){if(i>=N||DB.now()>=dl)return done({score,time:Math.round(performance.now()-t0)});
       const seq=d.seqs[i];PROG={score,time:performance.now()-t0};el.innerHTML=`<div class="gamebar"><span>第 ${i+1} / ${N} 題（${seq.length} 位數）</span><span>答對 ${score}</span></div><div class="qtext">記住這串數字</div><div class="center code" style="font-size:52px">${seq}</div>`;
       setTimeout(()=>{let typed='';const draw=()=>{el.innerHTML=`<div class="gamebar"><span>第 ${i+1} / ${N} 題</span><span>答對 ${score}</span></div><div class="qtext">剛剛的數字是？</div><div class="center code" style="font-size:40px;min-height:52px">${typed||'&nbsp;'}</div><div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')}<button data-n="del">⌫</button><button data-n="0">0</button><button data-n="ok" style="background:#2e7d32;color:#fff">確定</button></div>`;
-          el.querySelectorAll('.keypad button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;if(n==='del')typed=typed.slice(0,-1);else if(n==='ok'){if(typed===seq){score++;ding()}else beep();i++;return show()}else if(typed.length<10)typed+=n;draw()})};draw()},800+seq.length*350)}
+          el.querySelectorAll('.keypad button').forEach(b=>b.onclick=()=>{const n=b.dataset.n;if(n==='del')typed=typed.slice(0,-1);else if(n==='ok'){if(typed===seq){score++;ding()}else beep();i++;return show()}else if(typed.length<12)typed+=n;draw()})};draw()},800+seq.length*d.per)}
     show()},
   bot:botCorrect(6,12),fmt:fmtCorrect},
- odd:{name:"找不同",icon:"🔍",usesN:true,rule:n=>`一堆一樣的圖案裡藏了一個不一樣的，最快找到的贏！共 ${n} 關，點錯罰 2 秒。`,dur:n=>Math.max(30,n*9),
-  gen:(s,G)=>{const r=mulberry32(s);let pairs=[];while(pairs.length<G.n)pairs=pairs.concat(shuffle(r,ODD));
-    return {rounds:pairs.slice(0,G.n).map((p,i)=>{const n=Math.min(5+Math.floor(i*3/Math.max(1,G.n)),7);const sw=r()<.5;return {n,a:sw?p[1]:p[0],b:sw?p[0]:p[1],pos:rint(r,0,n*n-1)}})}},
+ odd:{name:"找不同",icon:"🔍",usesN:true,rule:n=>`一堆一樣的圖案裡藏了一個不一樣的，最快找到的贏！共 ${n} 關，點錯罰 2 秒。（難度越高，格子越多、圖案越像）`,dur:n=>Math.max(30,n*9),
+  gen:(s,G,lv)=>{const r=mulberry32(s);const src=lv<=2?ODD_EASY:ODD;const g=[[0,0],[3,4],[4,5],[5,6],[6,7],[7,8]][lv];let pairs=[];while(pairs.length<G.n)pairs=pairs.concat(shuffle(r,src));
+    return {rounds:pairs.slice(0,G.n).map((p,i)=>{const n=g[0]+(i>=G.n/2?1:0);const sw=r()<.5;return {n,a:sw?p[1]:p[0],b:sw?p[0]:p[1],pos:rint(r,0,n*n-1)}})}},
   play:(el,d,dl,done)=>{let i=0,pen=0;const t0=performance.now();const N=d.rounds.length;
     function show(){if(i>=N||DB.now()>=dl){return done({score:i,time:Math.round(performance.now()-t0+pen)})}
       PROG={score:i,time:performance.now()-t0+pen};const R=d.rounds[i];let h='';for(let k=0;k<R.n*R.n;k++)h+=`<button data-k="${k}">${k===R.pos?R.b:R.a}</button>`;
@@ -390,41 +619,53 @@ const GAMES={
       el.querySelectorAll('.emogrid button').forEach(b=>b.onclick=()=>{if(+b.dataset.k===R.pos){ding();i++;show()}else{beep();pen+=2000;b.style.background='#ffcdd2';el.querySelector('.gamebar span:last-child').textContent='罰 '+pen/1000+' 秒'}})}
     show()},
   bot:(r,n)=>({score:rint(r,Math.ceil(n*.6),n),time:rint(r,2500*n,8000*n)}),fmt:res=>`過了 ${res.score} 關 · ${(res.time/1000).toFixed(1)} 秒`},
- math:{name:"心算挑戰",icon:"➕",rule:()=>"30 秒內算越多題越好，答錯會被凍結 1 秒！",dur:()=>30,
-  gen:s=>({s}),
-  play:(el,d,dl,done)=>{const r=mulberry32(d.s);rushPlay(el,()=>{let a,b,q,ans;const t=rint(r,0,2);
-    if(t===0){a=rint(r,12,79);b=rint(r,11,69);q=`${a} + ${b}`;ans=a+b}else if(t===1){a=rint(r,40,99);b=rint(r,11,a-5);q=`${a} − ${b}`;ans=a-b}else{a=rint(r,3,12);b=rint(r,3,12);q=`${a} × ${b}`;ans=a*b}
-    const set=new Set([ans]);while(set.size<4){const w=ans+pick(r,[-10,-2,-1,1,2,10,3,-3]);if(w>=0)set.add(w)}const c=shuffle(r,[...set]);return {q:q+' = ?',c,a:c.indexOf(ans),grid:true}},dl,done)},
+ math:{name:"心算挑戰",icon:"➕",rule:()=>"30 秒內算越多題越好，答錯會被凍結 1 秒！（小朋友是簡單加減，大人有乘除）",dur:()=>30,
+  gen:(s,G,lv)=>({s,lv}),
+  play:(el,d,dl,done)=>{const r=mulberry32(d.s);const lv=d.lv;rushPlay(el,()=>{let a,b,q,ans;const t=rint(r,0,lv<=1?1:lv<=2?2:3);
+    if(lv<=1){if(t===0){a=rint(r,1,9);b=rint(r,1,9);q=`${a} + ${b}`;ans=a+b}else{a=rint(r,5,18);b=rint(r,1,a);q=`${a} − ${b}`;ans=a-b}}
+    else if(lv===2){if(t===0){a=rint(r,10,59);b=rint(r,5,39);q=`${a} + ${b}`;ans=a+b}else if(t===1){a=rint(r,30,99);b=rint(r,5,a-5);q=`${a} − ${b}`;ans=a-b}else{a=rint(r,2,9);b=rint(r,2,9);q=`${a} × ${b}`;ans=a*b}}
+    else if(lv===3){if(t===0){a=rint(r,12,79);b=rint(r,11,69);q=`${a} + ${b}`;ans=a+b}else if(t===1){a=rint(r,40,99);b=rint(r,11,a-5);q=`${a} − ${b}`;ans=a-b}else if(t===2){a=rint(r,3,12);b=rint(r,3,12);q=`${a} × ${b}`;ans=a*b}else{b=rint(r,2,9);ans=rint(r,2,12);a=b*ans;q=`${a} ÷ ${b}`}}
+    else if(lv===4){if(t===0){a=rint(r,120,699);b=rint(r,45,299);q=`${a} + ${b}`;ans=a+b}else if(t===1){a=rint(r,200,999);b=rint(r,45,a-50);q=`${a} − ${b}`;ans=a-b}else if(t===2){a=rint(r,11,25);b=rint(r,3,9);q=`${a} × ${b}`;ans=a*b}else{b=rint(r,3,12);ans=rint(r,6,25);a=b*ans;q=`${a} ÷ ${b}`}}
+    else{if(t===0){a=rint(r,12,39);b=rint(r,12,29);q=`${a} × ${b}`;ans=a*b}else if(t===1){a=rint(r,500,1999);b=rint(r,150,a-100);q=`${a} − ${b}`;ans=a-b}else if(t===2){a=rint(r,3,9);b=rint(r,11,49);const c=rint(r,10,99);q=`${a} × ${b} + ${c}`;ans=a*b+c}else{b=rint(r,6,19);ans=rint(r,12,39);a=b*ans;q=`${a} ÷ ${b}`}}
+    const set=new Set([ans]);const off=lv<=1?[-2,-1,1,2,3,-3]:[-10,-2,-1,1,2,10,3,-3];while(set.size<4){const w=ans+pick(r,off);if(w>=0)set.add(w)}const c=shuffle(r,[...set]);return {q:q+' = ?',c,a:c.indexOf(ans),grid:true}},dl,done)},
   bot:r=>({score:rint(r,4,16),time:rint(r,20000,30000)}),fmt:res=>`答對 ${res.score} 題`},
- compare:{name:"比大小",icon:"⚖️",rule:()=>"兩邊哪個比較大？點大的那邊！30 秒答越多越好。",dur:()=>30,
-  gen:s=>({s}),
-  play:(el,d,dl,done)=>{const r=mulberry32(d.s);const ex=()=>{const t=rint(r,0,2);let a,b;if(t===0){a=rint(r,3,12);b=rint(r,3,12);return [`${a}×${b}`,a*b]}if(t===1){a=rint(r,15,80);b=rint(r,10,60);return [`${a}+${b}`,a+b]}a=rint(r,10,120);return [`${a}`,a]};
-    rushPlay(el,()=>{let x,y;do{x=ex();y=ex()}while(x[1]===y[1]);return {q:'哪一邊比較大？',c:[x[0],y[0]],a:x[1]>y[1]?0:1,grid:true,cstyle:['font-size:30px;padding:28px 0','font-size:30px;padding:28px 0']}},dl,done)},
+ compare:{name:"比大小",icon:"⚖️",rule:()=>"兩邊哪個比較大？點大的那邊！30 秒答越多越好。（難度越高，算式越難）",dur:()=>30,
+  gen:(s,G,lv)=>({s,lv}),
+  play:(el,d,dl,done)=>{const r=mulberry32(d.s);const lv=d.lv;const ex=()=>{let a,b;const t=rint(r,0,2);
+      if(lv<=1){a=rint(r,1,20);return [`${a}`,a]}
+      if(lv===2){if(t===0){a=rint(r,1,9);b=rint(r,1,9);return [`${a}+${b}`,a+b]}a=rint(r,2,30);return [`${a}`,a]}
+      if(lv===3){if(t===0){a=rint(r,3,12);b=rint(r,3,12);return [`${a}×${b}`,a*b]}if(t===1){a=rint(r,15,80);b=rint(r,10,60);return [`${a}+${b}`,a+b]}a=rint(r,10,120);return [`${a}`,a]}
+      if(lv===4){if(t===0){a=rint(r,6,15);b=rint(r,6,15);return [`${a}×${b}`,a*b]}if(t===1){a=rint(r,100,300);b=rint(r,20,99);return [`${a}−${b}`,a-b]}b=rint(r,2,9);a=b*rint(r,10,40);return [`${a}÷${b}`,a/b]}
+      const fr=[[1,2],[1,3],[2,3],[1,4],[3,4],[2,5],[3,5],[4,5],[5,6],[3,8],[5,8],[7,8],[7,10],[9,10]];if(t===0){const f=pick(r,fr);return [`${f[0]}/${f[1]}`,f[0]/f[1]]}if(t===1){a=rint(r,5,95)/100;return [`${a}`,a]}a=rint(r,1,9);b=rint(r,2,12);return [`${a}/${b}`,a/b]};
+    rushPlay(el,()=>{let x,y;do{x=ex();y=ex()}while(Math.abs(x[1]-y[1])<1e-9);return {q:'哪一邊比較大？',c:[x[0],y[0]],a:x[1]>y[1]?0:1,grid:true,cstyle:['font-size:30px;padding:28px 0','font-size:30px;padding:28px 0']}},dl,done)},
   bot:r=>({score:rint(r,6,20),time:rint(r,20000,30000)}),fmt:res=>`答對 ${res.score} 題`},
- stroop:{name:"顏色陷阱",icon:"🎨",rule:()=>"選「字的顏色」，不是字的意思！30 秒答越多越好，答錯凍結 1 秒。",dur:()=>30,
-  gen:s=>({s}),
-  play:(el,d,dl,done)=>{const r=mulberry32(d.s);rushPlay(el,()=>{const w=pick(r,STROOP);let c;do{c=pick(r,STROOP)}while(c===w&&r()<0.8);const opts=shuffle(r,STROOP);
-    return {q:`<div style="background:#263238;border-radius:16px;padding:22px 0;font-size:72px;color:${c[1]}">${w[0]}</div><div class="mute" style="margin-top:6px">這個字是什麼「顏色」？</div>`,c:opts.map(o=>`<span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${o[1]};vertical-align:middle;margin-right:6px"></span>${o[0]}`),a:opts.indexOf(c),grid:true}},dl,done)},
+ stroop:{name:"顏色陷阱",icon:"🎨",rule:()=>"選「字的顏色」，不是字的意思！30 秒答越多越好，答錯凍結 1 秒。（幼幼級只要認顏色）",dur:()=>30,
+  gen:(s,G,lv)=>({s,lv}),
+  play:(el,d,dl,done)=>{const r=mulberry32(d.s);const lv=d.lv;const COL=lv>=5?STROOP6:STROOP;const trick=[0,0,.4,.7,.85,1][lv];
+    rushPlay(el,()=>{const c=pick(r,COL);let w=c;if(r()<trick){do{w=pick(r,COL)}while(w===c)}const opts=shuffle(r,COL);
+    const big=lv<=1?`<div style="background:#263238;border-radius:16px;padding:22px 0"><span style="display:inline-block;width:110px;height:110px;border-radius:50%;background:${c[1]}"></span></div><div class="mute" style="margin-top:6px">這是什麼顏色？</div>`
+      :`<div style="background:#263238;border-radius:16px;padding:22px 0;font-size:72px;color:${c[1]}">${w[0]}</div><div class="mute" style="margin-top:6px">這個字是什麼「顏色」？</div>`;
+    return {q:big,c:opts.map(o=>`<span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:${o[1]};vertical-align:middle;margin-right:6px"></span>${o[0]}`),a:opts.indexOf(c),grid:true}},dl,done)},
   bot:r=>({score:rint(r,5,18),time:rint(r,20000,30000)}),fmt:res=>`答對 ${res.score} 題`},
- reaction:{name:"反應力",icon:"⚡",rule:()=>"畫面變綠色就馬上按！共 3 次，太早按會被罰。總時間最短的贏！",dur:()=>40,
-  gen:s=>{const r=mulberry32(s);return {waits:[rint(r,1500,4000),rint(r,1500,4000),rint(r,1500,4000)]}},
-  play:(el,d,dl,done)=>{let n=0,total=0;const res=[];
+ reaction:{name:"反應力",icon:"⚡",rule:()=>"畫面變綠色就馬上按！共 3 次，太早按會被罰。總時間最短的贏！（小朋友有讓分）",dur:()=>40,
+  gen:(s,G,lv)=>{const r=mulberry32(s);return {lv,waits:[rint(r,1500,4000),rint(r,1500,4000),rint(r,1500,4000)]}},
+  play:(el,d,dl,done)=>{let n=0,total=0;const res=[];const f=HANDI[d.lv]||1;
     function trial(){
-      if(n>=3||DB.now()>=dl){while(res.length<3)res.push(1500);total=res.reduce((a,b)=>a+b,0);return done({score:-total,time:total})}
+      if(n>=3||DB.now()>=dl){while(res.length<3)res.push(1500);total=res.reduce((a,b)=>a+b,0);const adj=Math.round(total*f);return done({score:-adj,time:adj,raw:total})}
       el.innerHTML=`<div class="gamebar"><span>第 ${n+1} / 3 次</span><span>${res.map(x=>x+'ms').join('、')}</span></div><div id="pad" style="height:52vh;border-radius:20px;background:#c62828;color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:900;user-select:none">等它變綠⋯</div>`;
-      PROG={score:-(res.reduce((a,b)=>a+b,0)+1500*(3-res.length)),time:res.reduce((a,b)=>a+b,0)+1500*(3-res.length)};const pad=$('#pad');let go=false,t=0;const tm=setTimeout(()=>{go=true;t=performance.now();pad.style.background='#2e7d32';pad.textContent='按！';},d.waits[n]);
+      const sofar=Math.round((res.reduce((a,b)=>a+b,0)+1500*(3-res.length))*f);PROG={score:-sofar,time:sofar};const pad=$('#pad');let go=false,t=0;const tm=setTimeout(()=>{go=true;t=performance.now();pad.style.background='#2e7d32';pad.textContent='按！';},d.waits[n]);
       pad.onpointerdown=()=>{if(!go){clearTimeout(tm);pad.onpointerdown=null;pad.style.background='#455a64';pad.textContent='太早了！罰 1 秒';beep();res.push(1000+d.waits[n]%500);n++;setTimeout(trial,900);return}
         const ms=Math.round(performance.now()-t);pad.onpointerdown=null;res.push(ms);pad.textContent=ms+' 毫秒';ding();n++;setTimeout(trial,900)};
     }
     trial()},
-  bot:r=>{const t=rint(r,750,1600);return {score:-t,time:t}},fmt:res=>`3 次共 ${res.time} 毫秒`},
- timer:{name:"心中計時",icon:"⏱️",rule:()=>"按下開始後，在心裡數 10 秒再按停止。畫面看不到時間，最接近 10 秒的人贏！",dur:()=>40,
-  gen:s=>({}),
-  play:(el,d,dl,done)=>{el.innerHTML=`<div class="qtext">準備好就按開始，<br>心裡數到 10 秒再按停止！</div><button class="btn green" id="tgo" style="padding:40px;font-size:30px">開始</button>`;
+  bot:r=>{const t=rint(r,750,1600);return {score:-t,time:t}},fmt:res=>res.raw&&res.raw!==res.time?`3 次共 ${res.raw} 毫秒（讓分後 ${res.time}）`:`3 次共 ${res.time} 毫秒`},
+ timer:{name:"心中計時",icon:"⏱️",rule:()=>"按下開始後，在心裡數 10 秒再按停止。畫面看不到時間，最接近 10 秒的人贏！（小朋友有讓分）",dur:()=>40,
+  gen:(s,G,lv)=>({lv}),
+  play:(el,d,dl,done)=>{const f=HANDI[d.lv]||1;el.innerHTML=`<div class="qtext">準備好就按開始，<br>心裡數到 10 秒再按停止！</div><button class="btn green" id="tgo" style="padding:40px;font-size:30px">開始</button>`;
     let t=0,fin=false;const fail=setInterval(()=>{if(DB.now()>=dl&&!fin){fin=true;clearInterval(fail);done({score:-99999,time:99999})}},300);
     $('#tgo').onclick=()=>{t=performance.now();el.innerHTML=`<div class="qtext">⏳ 心裡數⋯⋯</div><button class="btn" id="tst" style="padding:60px;font-size:34px">停止</button>`;
-      $('#tst').onclick=()=>{if(fin)return;fin=true;clearInterval(fail);const ms=Math.round(performance.now()-t);const diff=Math.abs(ms-10000);el.innerHTML=`<div class="qtext">你按了 <span style="font-size:48px">${(ms/1000).toFixed(2)}</span> 秒</div><div class="center mute">差了 ${(diff/1000).toFixed(2)} 秒</div>`;done({score:-diff,time:ms})}}},
-  bot:r=>{const ms=rint(r,6500,13500);return {score:-Math.abs(ms-10000),time:ms}},fmt:res=>res.time>=99999?'沒有按':`按了 ${(res.time/1000).toFixed(2)} 秒（差 ${(Math.abs(res.time-10000)/1000).toFixed(2)} 秒）`}
+      $('#tst').onclick=()=>{if(fin)return;fin=true;clearInterval(fail);const ms=Math.round(performance.now()-t);const diff=Math.abs(ms-10000);el.innerHTML=`<div class="qtext">你按了 <span style="font-size:48px">${(ms/1000).toFixed(2)}</span> 秒</div><div class="center mute">差了 ${(diff/1000).toFixed(2)} 秒</div>`;done({score:-Math.round(diff*f),time:ms,adj:Math.round(diff*f)})}}},
+  bot:r=>{const ms=rint(r,6500,13500);return {score:-Math.abs(ms-10000),time:ms}},fmt:res=>res.time>=99999?'沒有按':`按了 ${(res.time/1000).toFixed(2)} 秒（差 ${(Math.abs(res.time-10000)/1000).toFixed(2)} 秒${res.adj!=null&&res.adj!==Math.abs(res.time-10000)?'，讓分後 '+(res.adj/1000).toFixed(2):''}）`}
 };
 const GAME_IDS=Object.keys(GAMES);
 const FAST=params.get('fast')==='1';
@@ -434,16 +675,12 @@ const N_OPTIONS=[3,5,8,10,15];
 /* ===================== 出題（主持人這台記住出過的題目，盡量不重複） ===================== */
 function usedGet(k){try{return JSON.parse(localStorage.getItem('party_usedq_'+k))||[]}catch(e){return []}}
 function usedSet(k,v){try{localStorage.setItem('party_usedq_'+k,JSON.stringify(v))}catch(e){}}
-function pickFresh(k,pool,n){n=Math.min(n,pool.length);let used=usedGet(k);let fresh=pool.filter(i=>!used.includes(i));if(fresh.length<n){used=used.filter(i=>!pool.includes(i));fresh=pool.slice()}
+function pickFresh(k,pool,n){n=Math.min(n,pool.length);if(n<=0)return [];let used=usedGet(k);let fresh=pool.filter(i=>!used.includes(i));if(fresh.length<n){used=used.filter(i=>!pool.includes(i));fresh=pool.slice()}
   const out=fresh.sort(()=>Math.random()-.5).slice(0,n);usedSet(k,used.concat(out));return out}
-function pickQuestions(type,n){
-  const all=len=>[...Array(len).keys()];
-  if(type==='quiz'){const by=c=>all(QUIZ.length).filter(i=>QUIZ[i][0]===c);const cats=['L','K','A'];const cnt={L:0,K:0,A:0};for(let i=0;i<n;i++)cnt[cats[i%3]]++;
-    return [].concat(pickFresh('quiz',by('L'),cnt.L),pickFresh('quiz',by('K'),cnt.K),pickFresh('quiz',by('A'),cnt.A)).sort(()=>Math.random()-.5)}
-  if(type==='life')return pickFresh('life',all(LIFE.length),n);
-  if(type==='riddle')return pickFresh('riddle',all(RIDDLE.length),n);
-  return null;
-}
+// 先從同難度抽；不夠再從旁邊的難度補（先補簡單一級，再補難一級⋯）
+function pickLeveled(key,bank,lv,n){let out=[];for(const d of [0,-1,1,-2,2,-3,3,-4,4]){const L=lv+d;if(L<1||L>5)continue;const need=n-out.length;if(need<=0)break;
+  const pool=bank.map((r,i)=>r[0]===L?i:-1).filter(i=>i>=0&&!out.includes(i));out=out.concat(pickFresh(key+L,pool,need))}return out.sort(()=>Math.random()-.5)}
+const BANKS={quiz:QB,life:LB,riddle:RB};
 
 /* ===================== 規則計算 ===================== */
 const PTS=[5,3,2]; // 第 1、2、3 名得分；其他有完成的人 1 分
@@ -461,10 +698,14 @@ const players = S => Object.keys(members(S)).sort((a,b)=>members(S)[a].joined-me
 const nameOf = (S,p) => (members(S)[p]||{}).name||'？';
 const ageTxt = m => {const a=ageOf(m&&m.bd);return a==null?'':`（${a} 歲）`};
 const nameAge = (S,p) => esc(nameOf(S,p))+`<span class="mute">${ageTxt(members(S)[p])}</span>`;
+// 這一關的難度 = 年齡的基本難度 + 主持人手動調整 + 目前總分前三名再加 1 級（最高 5、最低 1）
+function topThree(S){const mem=members(S);const sc=[...new Set(players(S).map(p=>mem[p].score||0))].filter(x=>x>0).sort((a,b)=>b-a).slice(0,3);return players(S).filter(p=>sc.includes(mem[p].score||0))}
+function levelOf(S,p,top){const m=members(S)[p]||{};const b=baseLv(ageOf(m.bd));const bump=(top||topThree(S)).includes(p)?1:0;return Math.max(1,Math.min(5,b+(m.adj||0)+bump))}
+const lvTag = lv => `<span class="lv" title="${LV_NAME[lv]}">${stars(lv)}</span>`;
 const curN = () => ((S&&S.meta&&S.meta.settings)||DEFAULTS).n;
 function leaderboard(S){const mem=members(S);return players(S).sort((a,b)=>(mem[b].score||0)-(mem[a].score||0)||mem[a].joined-mem[b].joined)}
-function boardHTML(S,hi){const mem=members(S);const lb=leaderboard(S);let place=0;
-  return `<table>${lb.map((p,i)=>{if(i===0||(mem[lb[i-1]].score||0)!==(mem[p].score||0))place=i;return `<tr style="${p===hi?'background:#fff3e0':''}"><td>${['🥇','🥈','🥉'][place]||place+1}</td><td>${nameAge(S,p)}</td><td><b>${mem[p].score||0}</b> 分</td></tr>`}).join('')}</table>`}
+function boardHTML(S,hi,showLv){const mem=members(S);const lb=leaderboard(S);let place=0;const top=topThree(S);
+  return `<table>${lb.map((p,i)=>{if(i===0||(mem[lb[i-1]].score||0)!==(mem[p].score||0))place=i;return `<tr style="${p===hi?'background:#fff3e0':''}"><td>${['🥇','🥈','🥉'][place]||place+1}</td><td>${nameAge(S,p)}</td><td><b>${mem[p].score||0}</b> 分</td>${showLv?`<td class="mute" style="font-size:15px">下一關 ${lvTag(levelOf(S,p,top))}</td>`:''}</tr>`}).join('')}</table>`}
 
 /* ===================== 狀態 & 畫面 ===================== */
 let S=null, curKey=null, myPid=null;
@@ -510,7 +751,7 @@ function playerView(){
     }}}
   const top=()=>`<div class="topbar"><span>👤 ${esc(me.name)}${ageTxt(me)} · 代碼 <span class="code">${myPid}</span></span><span>⭐ <b style="font-size:20px;color:var(--ink)">${me.score||0}</b> 分</span></div>`;
   const G=S.game||{};
-  if(ph==='lobby') return {key:'lobby',shell:()=>top()+`<div class="card center"><div class="big">✅</div><h2>報名成功！</h2><p>${esc(me.name)}，你今年 <b>${ageOf(me.bd)}</b> 歲</p><p class="mute">等主持人開始⋯ 你的代碼 <b class="code">${myPid}</b> 記下來，換手機可以找回。</p></div>`};
+  if(ph==='lobby') return {key:'lobby',shell:()=>top()+`<div class="card center"><div class="big">✅</div><h2>報名成功！</h2><p>${esc(me.name)}，你今年 <b>${ageOf(me.bd)}</b> 歲</p><p>你的題目難度：${lvTag(levelOf(S,myPid))} ${LV_NAME[levelOf(S,myPid)]}</p><p class="mute">等主持人開始⋯ 你的代碼 <b class="code">${myPid}</b> 記下來，換手機可以找回。</p></div>`};
   if(ph==='pick') return {key:'pick'+(me.score||0),shell:()=>top()+`<div class="card center"><div class="big">🎲</div><h2>主持人正在選下一個遊戲⋯</h2><p class="mute">準備好手機！</p></div>`};
   if(ph==='final') return {key:'final',shell:()=>top()+`<div class="card center"><div class="big">🏆</div><h2>總排名</h2>${boardHTML(S,myPid)}<p style="margin-top:14px">謝謝大家！🎉</p></div>`};
   if(ph==='intro'||ph==='playing'||ph==='gameResult'){
@@ -518,7 +759,7 @@ function playerView(){
     if(ph==='playing'&&inGame&&!obj(G.res)[myPid]) return {key:'play'+G.seed,shell:()=>top()+`<div class="card" id="gp"></div>`,bind:()=>runGame()};
     return {key:'g'+ph+G.seed+(obj(G.res)[myPid]?'r':''),shell:()=>top()+`<div id="gx"></div>`,patch:()=>{
       const gx=$('#gx');if(!gx)return;
-      if(ph==='intro'){gx.innerHTML=`<div class="card center"><div class="big">${gm.icon}</div><h2>第 ${M.round} 關：${gm.name}</h2><p>${gm.rule(G.n)}</p>${inGame?'<p class="mute">準備好，主持人按開始就會出現！</p>':'<p class="mute">你是剛加入的，下一個遊戲再一起玩，先幫大家加油 📣</p>'}</div>`;return}
+      if(ph==='intro'){gx.innerHTML=`<div class="card center"><div class="big">${gm.icon}</div><h2>第 ${M.round} 關：${gm.name}</h2><p>${gm.rule(G.n)}</p>${inGame?`<p>你這關的難度：${lvTag(obj(G.lv)[myPid]||4)} ${LV_NAME[obj(G.lv)[myPid]||4]}</p>`:''}${inGame?'<p class="mute">準備好，主持人按開始就會出現！</p>':'<p class="mute">你是剛加入的，下一個遊戲再一起玩，先幫大家加油 📣</p>'}</div>`;return}
       if(ph==='playing'){const r=obj(G.res)[myPid];gx.innerHTML=`<div class="card center">${r?`<h2>✅ 已完成</h2><p>${gm.fmt(r)}</p><p class="mute">等其他人⋯</p>`:'<h2>📣 大家正在玩</h2><p class="mute">下一個遊戲再一起玩</p>'}</div>`;return}
       const aw=obj(G.awards);const rank=G.ranking||[];
       gx.innerHTML=`<div class="card"><h2 class="center">${gm.icon} ${gm.name} 結果</h2><table>${rank.map((p,i)=>`<tr style="${p===myPid?'background:#fff3e0':''}"><td>${i+1}</td><td>${esc(nameOf(S,p))}</td><td class="mute">${obj(G.res)[p]?gm.fmt(G.res[p]):'未完成'}</td><td>${aw[p]?'<b style="color:var(--green)">+'+aw[p]+'</b>':''}</td></tr>`).join('')}</table></div>`;
@@ -529,8 +770,8 @@ function playerView(){
 let gameRunning=null;
 function runGame(){
   const G=S.game;if(gameRunning===G.seed)return;gameRunning=G.seed;
-  const gm=GAMES[G.type];const data=gm.gen(G.seed,G);const el=$('#gp');
-  const tick=()=>{const left=G.startAt-DB.now();if(left>0){el.innerHTML=`<div class="center"><div class="mute">${gm.icon} ${gm.name}</div><div class="huge">${Math.ceil(left/1000)}</div><p>${gm.rule(G.n)}</p></div>`;setTimeout(tick,200);return}
+  const gm=GAMES[G.type];const lv=obj(G.lv)[myPid]||4;const data=gm.gen(G.seed+lv*7919,G,lv);const el=$('#gp');
+  const tick=()=>{const left=G.startAt-DB.now();if(left>0){el.innerHTML=`<div class="center"><div class="mute">${gm.icon} ${gm.name}</div><div class="huge">${Math.ceil(left/1000)}</div><p>${gm.rule(G.n)}</p><p>你的難度 ${lvTag(lv)} ${LV_NAME[lv]}</p></div>`;setTimeout(tick,200);return}
     PROG={score:G.type==='timer'?-99999:(G.type==='reaction'?-4500:0),time:G.type==='timer'?99999:(G.type==='reaction'?4500:(G.endAt-G.startAt))};
     let fin=false;const finish=async res=>{if(fin)return;fin=true;res={score:res.score,time:Math.max(0,Math.round(res.time))};await DB.set(R('game/res/'+myPid),res)};
     setTimeout(()=>finish({score:PROG.score,time:PROG.time}),Math.max(0,G.endAt-DB.now())+400);
@@ -544,26 +785,26 @@ function bindN(id){const el=$('#'+id);if(el)el.onchange=()=>DB.update(R('meta/se
 function hostView(){
   document.body.className='host';
   const M=S.meta||{};const ph=M.phase;const mem=members(S);
-  const head=`<div class="topbar"><span>房間 <b class="code" style="font-size:20px;color:var(--ink)">${ROOM}</b>${LOCAL?'（本機測試）':''}</span><span>已玩 ${Math.max(0,(M.round||0)-(ph==='intro'||ph==='playing'?1:0))} 個遊戲 · ${players(S).length} 人</span></div>`;
+  const head=`<div class="topbar"><span>房間 <b class="code" style="font-size:20px;color:var(--ink)">${ROOM}</b>${LOCAL?'（本機測試）':''}</span><span>已玩 ${Math.max(0,(M.round||0)-(ph==='pick'||ph==='lobby'?0:1))} 個遊戲 · ${players(S).length} 人</span></div>`;
   if(ph==='lobby'){
     const playerUrl=location.origin+location.pathname+'?room='+ROOM+(LOCAL?'&local=1':'');
     return {key:'lobby',shell:()=>head+`<h1>🎮 家族小遊戲派對</h1><div class="cols"><div class="card center"><h2>📱 手機掃描加入</h2><img id="qr" alt="QR" style="width:260px;height:260px;background:#eee;border-radius:12px" src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(playerUrl)}"><p>或打開網址輸入房間代碼 <b class="code" style="font-size:28px">${ROOM}</b></p><p class="mute" style="word-break:break-all">${esc(playerUrl)}</p></div>
-      <div class="card"><h2>👨‍👩‍👧‍👦 成員 <span id="cnt"></span></h2><div id="ml"></div>
+      <div class="card"><h2>👨‍👩‍👧‍👦 成員 <span id="cnt"></span></h2><p class="mute">難度照年齡自動分：8 歲以下 ⭐、9～12 歲 ⭐⭐、13～15 歲 ⭐⭐⭐、16～69 歲 ⭐⭐⭐⭐、70 歲以上 ⭐⭐⭐。覺得不準可以按 − ＋ 調整。遊戲中，總分前三名下一關會再難一級。</p><div id="ml" style="max-height:340px;overflow:auto"></div>
       <hr style="border:0;border-top:1px solid #eee"><h2>📝 每個遊戲出幾題</h2><p>${nSelect('nsel')}</p><p class="mute">快問快答、生活比一比、腦筋急轉彎、數一數、記憶數字、找不同會照這個題數出題。中途也可以改。</p>
       <hr style="border:0;border-top:1px solid #eee"><h2>🤖 測試用</h2><button class="btn small ghost" id="bots">加入 8 個機器人玩家</button> <button class="btn small ghost" id="nobots">移除機器人</button></div></div>
       <div id="warn"></div><button class="btn green" id="start" style="font-size:24px;padding:18px">🎬 開始玩遊戲</button>`,
       bind:()=>{bindN('nsel');$('#bots').onclick=addBots;$('#nobots').onclick=removeBots;$('#start').onclick=async()=>{await DB.update(R('meta'),{phase:'pick'})}},
       patch:()=>{const ids=players(S);$('#cnt').textContent=`（${ids.length} 人）`;
-        $('#ml').innerHTML=ids.map(p=>`<span class="pill ${mem[p].bot?'bot':'ok'}">${mem[p].bot?'🤖':''}${esc(mem[p].name)}${ageOf(mem[p].bd)!=null?' · '+ageOf(mem[p].bd)+' 歲':''}</span>`).join('')||'<p class="mute">等大家掃描加入⋯</p>';
+        $('#ml').innerHTML=ids.length?lvTable(S,ids):'<p class="mute">等大家掃描加入⋯</p>';bindAdj();
         $('#warn').innerHTML=ids.length<2?'<p class="center mute">至少要 2 個人</p>':'';$('#start').disabled=ids.length<2;}};
   }
   const G=S.game||{};
   if(ph==='pick'){
     const used=obj(M.used);
-    return {key:'pick'+curN()+players(S).length,shell:()=>head+`<h1 style="font-size:40px">🎲 選下一個遊戲（第 ${(M.round||0)+1} 關）</h1>
+    return {key:'pick'+curN()+players(S).length+JSON.stringify(players(S).map(p=>levelOf(S,p))),shell:()=>head+`<h1 style="font-size:40px">🎲 選下一個遊戲（第 ${(M.round||0)+1} 關）</h1>
       <div class="cols"><div><div class="card"><div class="row" style="align-items:center"><div><b>每個遊戲出幾題：</b>${nSelect('nsel2')}</div><button class="btn gold" id="rnd" style="font-size:22px">🎲 隨機選一個</button></div></div>
         <div class="grid2">${GAME_IDS.map(g=>{const gm=GAMES[g];return `<button class="choice" data-g="${g}" style="text-align:left;${used[g]?'opacity:.55':''}"><span style="font-size:30px">${gm.icon}</span> ${gm.name}<div class="mute" style="font-weight:400">${gm.usesN?curN()+' 題':'限時／固定玩法'}${used[g]?' · 玩過了':''}</div></button>`}).join('')}</div></div>
-        <div class="card"><h2>🏆 目前總分</h2>${boardHTML(S)}<button class="btn" id="end" style="margin-top:12px">🏁 結束，公布總排名</button></div></div>`,
+        <div class="card"><h2>🏆 目前總分</h2>${boardHTML(S,null,true)}<p class="mute">前三名下一關會自動難一級。</p><button class="btn" id="end" style="margin-top:12px">🏁 結束，公布總排名</button></div></div>`,
       bind:()=>{bindN('nsel2');document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>chooseGame(b.dataset.g));
         $('#rnd').onclick=()=>{let pool=GAME_IDS.filter(g=>!used[g]);if(!pool.length)pool=GAME_IDS.slice();chooseGame(pool[Math.floor(Math.random()*pool.length)])};
         $('#end').onclick=()=>{if(confirm('確定結束，公布總排名？'))DB.update(R('meta'),{phase:'final'})}}};
@@ -572,12 +813,12 @@ function hostView(){
     const gm=GAMES[G.type]||{};const parts=Object.keys(obj(G.parts));
     return {key:'g'+ph+G.seed,shell:()=>head+`<div id="gx"></div>`,patch:()=>{
       const gx=$('#gx');
-      if(ph==='intro'){gx.innerHTML=`<div class="card center"><div class="huge">${gm.icon}</div><h1 style="font-size:44px">第 ${M.round} 關：${gm.name}</h1><p style="font-size:24px">${gm.rule(G.n)}</p><p>參加：${parts.map(p=>esc(nameOf(S,p))).join('、')}</p><p class="mute">第 1 名 +${PTS[0]} 分、第 2 名 +${PTS[1]} 分、第 3 名 +${PTS[2]} 分，其他有完成的人 +1 分</p><button class="btn green" id="gs" style="font-size:26px;padding:20px">▶️ 開始遊戲</button><button class="btn small ghost" id="back">↩️ 換一個遊戲</button></div>`;$('#gs').onclick=startGame;$('#back').onclick=()=>DB.update(R(''),{'game':null,'meta/phase':'pick','meta/round':Math.max(0,(M.round||1)-1)});return}
+      if(ph==='intro'){gx.innerHTML=`<div class="card center"><div class="huge">${gm.icon}</div><h1 style="font-size:44px">第 ${M.round} 關：${gm.name}</h1><p style="font-size:24px">${gm.rule(G.n)}</p><p>參加：${parts.map(p=>esc(nameOf(S,p))+' '+lvTag(obj(G.lv)[p]||4)).join('、')}</p><p class="mute">第 1 名 +${PTS[0]} 分、第 2 名 +${PTS[1]} 分、第 3 名 +${PTS[2]} 分，其他有完成的人 +1 分</p><button class="btn green" id="gs" style="font-size:26px;padding:20px">▶️ 開始遊戲</button><button class="btn small ghost" id="back">↩️ 換一個遊戲</button></div>`;$('#gs').onclick=startGame;$('#back').onclick=()=>DB.update(R(''),{'game':null,'meta/phase':'pick','meta/round':Math.max(0,(M.round||1)-1)});return}
       if(ph==='playing'){const done=parts.filter(p=>obj(G.res)[p]);const left=Math.max(0,Math.ceil((G.startAt-DB.now())/1000));
         if(!$('#gstat')){gx.innerHTML=`<div class="card center"><div class="huge">${gm.icon}</div><h1 style="font-size:44px">${gm.name}</h1><div id="gstat"></div><button class="btn small ghost" id="gend">提早結束</button></div>`;$('#gend').onclick=()=>{if(confirm('還沒完成的人算最後一名，確定結束？'))finishGame(true)}}
         $('#gstat').innerHTML=`${left>0?`<div class="huge">${left}</div>`:'<h2 class="pulse">🎮 大家正在玩⋯</h2>'}<p style="font-size:26px">完成 ${done.length} / ${parts.length}</p><p>${parts.map(p=>`<span class="pill ${obj(G.res)[p]?'ok':''}">${esc(nameOf(S,p))}</span>`).join('')}</p>`;return}
       const aw=obj(G.awards);const rank=G.ranking||[];
-      gx.innerHTML=`<div class="cols"><div class="card"><h2 style="font-size:30px">${gm.icon} ${gm.name} 排名</h2><table>${rank.map((p,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${nameAge(S,p)}</td><td class="mute">${obj(G.res)[p]?gm.fmt(G.res[p]):'未完成'}</td><td>${aw[p]?'<b style="color:var(--green)">+'+aw[p]+' 分</b>':''}</td></tr>`).join('')}</table></div>
+      gx.innerHTML=`<div class="cols"><div class="card"><h2 style="font-size:30px">${gm.icon} ${gm.name} 排名</h2><table>${rank.map((p,i)=>`<tr><td>${['🥇','🥈','🥉'][i]||i+1}</td><td>${nameAge(S,p)}</td><td>${lvTag(obj(G.lv)[p]||4)}</td><td class="mute">${obj(G.res)[p]?gm.fmt(G.res[p]):'未完成'}</td><td>${aw[p]?'<b style="color:var(--green)">+'+aw[p]+' 分</b>':''}</td></tr>`).join('')}</table></div>
         <div class="card"><h2>🏆 目前總分</h2>${boardHTML(S)}<button class="btn green" id="nx" style="font-size:24px;margin-top:12px">下一個遊戲 ➜</button><button class="btn small ghost" id="end">🏁 結束，公布總排名</button></div></div>`;
       $('#nx').onclick=()=>DB.update(R(''),{'game':null,'meta/phase':'pick'});
       $('#end').onclick=()=>{if(confirm('確定結束，公布總排名？'))DB.update(R('meta'),{phase:'final'})};
@@ -594,10 +835,13 @@ function hostView(){
 const BOT_NAMES=["阿公","阿嬤","大舅","小阿姨","表哥","表妹","堂弟","小姪子","姑姑","二伯"];
 async function addBots(){const n=8;const up={};for(let i=1;i<=n;i++){const pid='B'+genCode(3);const y=1950+Math.floor(Math.random()*65);const bd=`${y}-${String(1+Math.floor(Math.random()*12)).padStart(2,'0')}-${String(1+Math.floor(Math.random()*28)).padStart(2,'0')}`;
   up['members/'+pid]={name:'🤖'+BOT_NAMES[i%BOT_NAMES.length],bd,score:0,bot:true,joined:DB.now()+i}}await DB.update(R(''),up)}
+function lvTable(S,ids){const mem=members(S);const top=topThree(S);return `<table>${ids.map(p=>{const m=mem[p];const lv=levelOf(S,p,top);return `<tr><td>${m.bot?'':''}${esc(m.name)}</td><td class="mute">${ageOf(m.bd)!=null?ageOf(m.bd)+' 歲':''}</td><td>${lvTag(lv)}${m.adj?`<span class="mute">（手動${m.adj>0?'+':''}${m.adj}）</span>`:''}</td><td style="white-space:nowrap"><button class="btn small ghost" data-adj="${p}" data-d="-1" ${lv<=1?'disabled':''}>−</button> <button class="btn small ghost" data-adj="${p}" data-d="1" ${lv>=5?'disabled':''}>＋</button></td></tr>`}).join('')}</table>`}
+function bindAdj(){document.querySelectorAll('[data-adj]').forEach(b=>b.onclick=()=>{const p=b.dataset.adj;const m=members(S)[p];if(!m)return;DB.set(R('members/'+p+'/adj'),Math.max(-4,Math.min(4,(m.adj||0)+(+b.dataset.d))))})}
 async function removeBots(){const up={};Object.keys(members(S)).filter(p=>members(S)[p].bot).forEach(p=>{up['members/'+p]=null});await DB.update(R(''),up)}
 async function chooseGame(type){
-  const n=curN();const parts={};players(S).forEach(p=>parts[p]=true);const qs=pickQuestions(type,n);
-  await DB.update(R(''),{'game':{type,n,seed:Math.floor(Math.random()*1e9),parts,status:'intro',qs},'meta/phase':'intro','meta/round':(S.meta.round||0)+1,['meta/used/'+type]:true});
+  const n=curN();const parts={},lv={};const top=topThree(S);players(S).forEach(p=>{parts[p]=true;lv[p]=levelOf(S,p,top)});
+  let qs=null;const gm=GAMES[type];if(gm.bank){qs={};[...new Set(Object.values(lv))].forEach(L=>qs[L]=pickLeveled(type,BANKS[gm.bank],L,n))}
+  await DB.update(R(''),{'game':{type,n,seed:Math.floor(Math.random()*1e9),parts,lv,status:'intro',qs},'meta/phase':'intro','meta/round':(S.meta.round||0)+1,['meta/used/'+type]:true});
 }
 async function startGame(){const G=S.game;const gm=GAMES[G.type];const startAt=DB.now()+5000;await DB.update(R(''),{'game/status':'playing','game/startAt':startAt,'game/endAt':startAt+gDur(gm,G.n)*1000,'meta/phase':'playing'})}
 let finishing=false;
